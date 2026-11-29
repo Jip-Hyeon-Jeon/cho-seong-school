@@ -45,6 +45,16 @@ public class GameRoomView extends JPanel {
     private static final int QUESTION_MAX_WIDTH = 860;
     /** 귀띔 상자(약 1100px) 안에서 뜻이 한 줄에 쓸 수 있는 폭 */
     private static final int HINT_MAX_WIDTH = 1000;
+    /** 학동 자리와 말풍선의 폭 */
+    private static final int SEAT_WIDTH = 176;
+    /** 문제 두루마리와 양옆 축의 높이 */
+    private static final int SCROLL_HEIGHT = 104;
+    /** 타이머 줄, 입력 줄, 제출 버튼의 높이 */
+    private static final int ROW_HEIGHT = 50;
+    /** 바닥 마루 높이, 기둥 폭, 위쪽 단청 띠 높이 */
+    private static final int FLOOR_HEIGHT = 24;
+    private static final int PILLAR_WIDTH = 24;
+    private static final int DANCHEONG_HEIGHT = 18;
 
     private final JLabel roundLabel = label("제 1 강", Theme.batangBold(32), Theme.TEXT);
     private final JLabel roundInfoLabel = label(" ", Theme.batang(12), Theme.BROWN_DARK);
@@ -347,13 +357,13 @@ public class GameRoomView extends JPanel {
         paperSlot.add(paper);
 
         JPanel scroll = transparent(new BorderLayout());
-        scroll.setPreferredSize(new Dimension(0, 104));
+        scroll.setPreferredSize(new Dimension(0, SCROLL_HEIGHT));
         scroll.add(new ScrollAxis(), BorderLayout.WEST);
         scroll.add(paperSlot, BorderLayout.CENTER);
         scroll.add(new ScrollAxis(), BorderLayout.EAST);
 
         JPanel row = transparent(new BorderLayout(16, 0));
-        JPanel plaqueSlot = transparent(new GridBagLayout()); // 팻말(92)을 두루마리(104) 높이 가운데에
+        JPanel plaqueSlot = transparent(new GridBagLayout()); // 팻말(92)을 두루마리 높이 가운데에
         plaqueSlot.add(plaque);
         row.add(plaqueSlot, BorderLayout.WEST);
         row.add(scroll, BorderLayout.CENTER);
@@ -383,7 +393,7 @@ public class GameRoomView extends JPanel {
         seconds.add(secondsLabel);
 
         JPanel row = transparent(new BorderLayout());
-        row.setPreferredSize(new Dimension(0, 50));
+        row.setPreferredSize(new Dimension(0, ROW_HEIGHT));
         row.add(incense, BorderLayout.CENTER);
         row.add(seconds, BorderLayout.EAST);
         return row;
@@ -415,10 +425,10 @@ public class GameRoomView extends JPanel {
         answerSheet.setLayout(new BorderLayout());
         answerSheet.add(inputField);
 
-        sendButton.setPreferredSize(new Dimension(110, 50));
+        sendButton.setPreferredSize(new Dimension(110, ROW_HEIGHT));
 
         JPanel row = transparent(new BorderLayout(10, 0));
-        row.setPreferredSize(new Dimension(0, 50));
+        row.setPreferredSize(new Dimension(0, ROW_HEIGHT));
         row.add(new JLabel(Theme.icon("brush")), BorderLayout.WEST);
         row.add(answerSheet, BorderLayout.CENTER);
         row.add(sendButton, BorderLayout.EAST);
@@ -432,26 +442,26 @@ public class GameRoomView extends JPanel {
         Graphics2D g2 = (Graphics2D) g.create();
         int w = getWidth();
         int h = getHeight();
-        int floorY = h - 24;
+        int floorY = h - FLOOR_HEIGHT;
 
         g2.setColor(Theme.FLOOR);
-        g2.fillRect(0, floorY, w, 24);
+        g2.fillRect(0, floorY, w, FLOOR_HEIGHT);
         g2.setColor(Theme.FLOOR_LINE);
         for (int x = 150; x < w; x += 150) {
-            g2.fillRect(x, floorY, 2, 24);
+            g2.fillRect(x, floorY, 2, FLOOR_HEIGHT);
         }
-        for (int x : new int[] {0, w - 24}) {
+        for (int x : new int[] {0, w - PILLAR_WIDTH}) {
             g2.setColor(Theme.PILLAR);
-            g2.fillRect(x, 18, 24, floorY - 18);
+            g2.fillRect(x, DANCHEONG_HEIGHT, PILLAR_WIDTH, floorY - DANCHEONG_HEIGHT);
             g2.setColor(Theme.RED_DARK);
             g2.setStroke(new BasicStroke(2));
-            g2.drawRect(x + 1, 19, 22, floorY - 20);
+            g2.drawRect(x + 1, DANCHEONG_HEIGHT + 1, PILLAR_WIDTH - 2, floorY - DANCHEONG_HEIGHT - 2);
             g2.setColor(Theme.GREEN); // 주두
-            g2.fillRect(x - 4, 18, 32, 10);
+            g2.fillRect(x - 4, DANCHEONG_HEIGHT, PILLAR_WIDTH + 8, 10);
             g2.setColor(Theme.STONE); // 주춧돌
-            g2.fillRoundRect(x - 6, floorY - 10, 36, 12, 6, 6);
+            g2.fillRoundRect(x - 6, floorY - 10, PILLAR_WIDTH + 12, 12, 6, 6);
         }
-        g2.drawImage(DANCHEONG, 0, 0, w, 18, null);
+        g2.drawImage(DANCHEONG, 0, 0, w, DANCHEONG_HEIGHT, null);
         g2.dispose();
     }
 
@@ -482,8 +492,8 @@ public class GameRoomView extends JPanel {
 
             bubble.setLayout(new GridBagLayout());
             bubble.add(bubbleLabel);
-            bubble.setPreferredSize(new Dimension(176, 34));
-            bubble.setMaximumSize(new Dimension(176, 34));
+            bubble.setPreferredSize(new Dimension(SEAT_WIDTH, 34));
+            bubble.setMaximumSize(new Dimension(SEAT_WIDTH, 34));
             setBubble("", null);
 
             avatarLabel = new JLabel(Theme.portraitIcon(avatar.ordinal(), Theme.PORTRAIT_SIZE));
@@ -544,7 +554,7 @@ public class GameRoomView extends JPanel {
 
         @Override
         public Dimension getPreferredSize() {
-            return new Dimension(176, super.getPreferredSize().height);
+            return new Dimension(SEAT_WIDTH, super.getPreferredSize().height);
         }
     }
 
@@ -629,7 +639,7 @@ public class GameRoomView extends JPanel {
         private static final Icon CAP = Theme.icon("scroll_cap");
 
         ScrollAxis() {
-            setPreferredSize(new Dimension(16, 104));
+            setPreferredSize(new Dimension(16, SCROLL_HEIGHT));
         }
 
         @Override
