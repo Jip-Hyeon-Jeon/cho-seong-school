@@ -73,8 +73,7 @@ public class GameRoomController {
         handlers.put(Protocol.QUESTION, f -> {
             view.showQuestion(f[1]);
             view.getInputField().setText(""); // 전 라운드에 쓰다 만 답을 지운다
-            answering = true; // 새 문제가 오면 다시 답을 받는다
-            updateInput();
+            setAnswering(true); // 새 문제가 오면 다시 답을 받는다
         });
         handlers.put(Protocol.HINT, f -> view.showHint(f[1]));
         handlers.put(Protocol.ANSWER, f -> showAnswer(f[1], f[2], f[3].equals(Protocol.CORRECT)));
@@ -84,8 +83,7 @@ public class GameRoomController {
         handlers.put(Protocol.ROUND_END, f -> {
             view.showRoundEnd(f[1], f[2]);
             view.hideItem(); // 라운드가 끝나면 아이템도 사라진다
-            answering = false; // 뜻풀이 쉬는 시간
-            updateInput();
+            setAnswering(false); // 뜻풀이 쉬는 시간
         });
         handlers.put(Protocol.GAME_END, f -> endGame(f));
 
@@ -107,6 +105,11 @@ public class GameRoomController {
         this.myNickname = nickname;
     }
 
+    private void setAnswering(boolean answering) {
+        this.answering = answering;
+        updateInput();
+    }
+
     /** 입력칸은 문제를 받는 중이고 약과에 막히지 않았을 때만 열린다 */
     private void updateInput() {
         view.setInputEnabled(answering && !blocked);
@@ -121,9 +124,7 @@ public class GameRoomController {
         view.showBlocked(owner);
         updateInput();
 
-        if (blockTimer != null) {
-            blockTimer.stop(); // 또 막히면 처음부터 다시 센다
-        }
+        stopBlockTimer(); // 또 막히면 처음부터 다시 센다
         blockTimer = new Timer(seconds * 1000, e -> {
             blocked = false;
             view.showBlocked(null);
@@ -131,6 +132,12 @@ public class GameRoomController {
         });
         blockTimer.setRepeats(false);
         blockTimer.start();
+    }
+
+    private void stopBlockTimer() {
+        if (blockTimer != null) {
+            blockTimer.stop();
+        }
     }
 
     private void submit() {
@@ -163,8 +170,7 @@ public class GameRoomController {
         view.showBubble(nickname, word, correct);
         if (correct) { // O는 첫 정답자뿐이라 이번 라운드는 끝난 것
             view.jump(nickname);
-            answering = false;
-            updateInput();
+            setAnswering(false);
         }
     }
 
@@ -177,11 +183,8 @@ public class GameRoomController {
         for (int i = 1; i < f.length; i += 2) {
             scores.add(new FinalScore(f[i], Integer.parseInt(f[i + 1])));
         }
-        if (blockTimer != null) {
-            blockTimer.stop(); // 결과 화면으로 넘어간 뒤 게임 화면을 건드리지 않게 한다
-        }
-        answering = false;
-        updateInput();
+        stopBlockTimer(); // 결과 화면으로 넘어간 뒤 게임 화면을 건드리지 않게 한다
+        setAnswering(false);
         if (gameEndListener != null) {
             gameEndListener.onGameEnd(scores);
         }
