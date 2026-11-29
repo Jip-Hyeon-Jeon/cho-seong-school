@@ -13,6 +13,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.Insets;
+import java.awt.LayoutManager;
 import java.awt.RenderingHints;
 import java.awt.event.ActionListener;
 import java.awt.geom.RoundRectangle2D;
@@ -55,6 +56,8 @@ public class GameRoomView extends JPanel {
     private static final int FLOOR_HEIGHT = 24;
     private static final int PILLAR_WIDTH = 24;
     private static final int DANCHEONG_HEIGHT = 18;
+    private static final String RULE_TEXT = "가장 먼저 올린 한 명만 엽전을 얻습니다";
+    private static final Image DANCHEONG = Theme.image("dancheong");
 
     private final JLabel roundLabel = label("제 1 강", Theme.batangBold(32), Theme.TEXT);
     private final JLabel roundInfoLabel = label(" ", Theme.batang(12), Theme.BROWN_DARK);
@@ -72,7 +75,6 @@ public class GameRoomView extends JPanel {
     private String roundInfo = "";
     /** 귀띔 상자 아래 안내 (약과에 막히면 바뀐다) */
     private final JLabel ruleLabel = label(RULE_TEXT, Theme.batang(14), Theme.TEXT_SUB);
-    private static final String RULE_TEXT = "가장 먼저 올린 한 명만 엽전을 얻습니다";
 
     // 묘수전 아이템 (한 번에 하나만 뜬다)
     private ItemKind itemKind;          // 떠 있는 아이템. 없으면 null
@@ -82,7 +84,7 @@ public class GameRoomView extends JPanel {
     private double itemEndX;
     private double itemEndY;
     private long itemStartTime;
-    private final Timer itemTimer = new Timer(16, e -> repaint()); // 약 60fps로 다시 그림
+    private final Timer itemTimer = new Timer(16, e -> moveItem()); // 약 60fps로 움직임
 
     public GameRoomView() {
         setLayout(new BorderLayout());
@@ -264,6 +266,15 @@ public class GameRoomView extends JPanel {
         repaint();
     }
 
+    /** 화면을 다 지나간 아이템은 지우고, 아니면 다시 그린다 */
+    private void moveItem() {
+        if (System.currentTimeMillis() - itemStartTime >= Item.CROSS_MILLIS) {
+            hideItem();
+        } else {
+            repaint();
+        }
+    }
+
     /** 아이템을 먹은 학동 위 말풍선 */
     public void showItemBubble(String nickname, ItemKind kind) {
         Seat seat = seats.get(nickname);
@@ -292,8 +303,7 @@ public class GameRoomView extends JPanel {
         }
         double t = (System.currentTimeMillis() - itemStartTime) / (double) Item.CROSS_MILLIS;
         if (t >= 1) {
-            hideItem(); // 화면을 다 지나감
-            return;
+            return; // 다 지나간 아이템은 itemTimer가 지운다
         }
         double x = itemStartX + (itemEndX - itemStartX) * t;
         double y = itemStartY + (itemEndY - itemStartY) * t;
@@ -465,8 +475,6 @@ public class GameRoomView extends JPanel {
         g2.dispose();
     }
 
-    private static final Image DANCHEONG = Theme.image("dancheong");
-
     // ===================== 작은 부품 =====================
 
     /** 학동 한 명: 말풍선 · 캐릭터 · 방석 · 명패 · 점수 */
@@ -485,6 +493,7 @@ public class GameRoomView extends JPanel {
         private final JLabel avatarLabel;
         private final RoundBox hostSeal = seal("방장", 12, 2, 8, 3);
         private final JLabel scoreLabel = label("0점", Theme.batangBold(16), Theme.TEXT_SCORE);
+        private Timer jumpTimer;
 
         Seat(String nickname, Avatar avatar) {
             setOpaque(false);
@@ -519,8 +528,6 @@ public class GameRoomView extends JPanel {
             add(Box.createVerticalStrut(4));
             add(hug(score));
         }
-
-        private Timer jumpTimer;
 
         /** |sin| 곡선으로 JUMP_HOPS번 뛰었다가 제자리로 돌아온다. 뛰는 중에 다시 부르면 처음부터 */
         void jump() {
@@ -703,7 +710,7 @@ public class GameRoomView extends JPanel {
         return l;
     }
 
-    private static JPanel transparent(java.awt.LayoutManager layout) {
+    private static JPanel transparent(LayoutManager layout) {
         JPanel p = new JPanel(layout);
         p.setOpaque(false);
         return p;
