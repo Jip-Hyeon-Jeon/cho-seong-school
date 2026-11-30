@@ -1,7 +1,6 @@
 package com.jiphyeonjeon.choseongschool.server.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedReader;
@@ -46,16 +45,16 @@ class GameSocketServerConfigurationTest {
 
 	@Test
 	void serverOpensWithSpringAndClosesWithIt() {
-		int[] port = new int[1];
+		GameSocketServer[] serverRef = new GameSocketServer[1];
 		runner.run(context -> {
 			GameSocketServer server = context.getBean(GameSocketServer.class);
-			port[0] = server.getPort();
-			try (Socket socket = new Socket("127.0.0.1", port[0])) {
+			serverRef[0] = server;
+			try (Socket socket = new Socket("127.0.0.1", server.getPort())) {
 				assertEquals("WELCOME|1", join(socket));
 			}
 		});
 		// 컨텍스트가 닫히면 소켓도 닫혀 더 이상 접속할 수 없다
-		assertThrows(IOException.class, () -> new Socket("127.0.0.1", port[0]).close());
+		assertTrue(serverRef[0].isClosed());
 	}
 
 	@Test
