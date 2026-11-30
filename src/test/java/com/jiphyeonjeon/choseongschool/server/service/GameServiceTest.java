@@ -2,6 +2,7 @@ package com.jiphyeonjeon.choseongschool.server.service;
 
 import com.jiphyeonjeon.choseongschool.server.entity.Word;
 import com.jiphyeonjeon.choseongschool.common.model.Difficulty;
+import com.jiphyeonjeon.choseongschool.common.model.GameMode;
 import com.jiphyeonjeon.choseongschool.common.model.LobbySettings;
 import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import org.junit.jupiter.api.AfterEach;
@@ -413,6 +414,23 @@ class GameServiceTest {
         start(settings(Difficulty.MEDIUM, 3, 30), alice);
 
         assertEquals("GAME_END|영희|0", awaitLine("GAME_END|", 1000));
+    }
+
+    @Test
+    @DisplayName("아이템 단어 조회 실패로 게임을 끝낸 뒤 다시 시작할 수 있다")
+    void failedItemWordLookupEndsGameAndAllowsRetry() {
+        useWords(List.of(new Word("사과", "ㅅㄱ", "하", "과일")));
+        when(wordService.readItemWords())
+                .thenThrow(new IllegalStateException("DB 조회 실패"))
+                .thenReturn(List.of("일석이조"));
+        LobbySettings itemSettings = new LobbySettings(Difficulty.LOW, 5, 30, GameMode.ITEM);
+
+        game.onStart(List.of(alice), itemSettings, broadcast);
+        assertEquals("GAME_END|영희|0", awaitLine("GAME_END|", 3000));
+        assertEquals(0, count("QUESTION|"));
+
+        game.onStart(List.of(alice), itemSettings, broadcast);
+        assertEquals("QUESTION|ㅅㄱ", awaitLine("QUESTION|", 3000));
     }
 
     @Test

@@ -12,6 +12,8 @@ import com.jiphyeonjeon.choseongschool.server.GameEvents;
 import com.jiphyeonjeon.choseongschool.common.model.Item;
 import com.jiphyeonjeon.choseongschool.server.timer.RoundTimer;
 import com.jiphyeonjeon.choseongschool.server.timer.TimerListener;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +35,7 @@ import java.util.function.Consumer;
 @Service
 public class GameService implements GameEvents, DisposableBean {
 
+    private static final Logger log = LoggerFactory.getLogger(GameService.class);
     private static final int NEXT_ROUND_DELAY_MS = 3000;
 
     private final WordService wordService;
@@ -75,15 +78,15 @@ public class GameService implements GameEvents, DisposableBean {
     /** 게임당 한 번만 문제를 뽑고 첫 라운드를 시작한다 */
     private void loadWordsAndStart(LobbySettings settings, long startEpoch) {
         List<Word> words;
+        List<String> wordsForItems = List.of();
         try {
             words = wordService.readByLevel(settings.difficulty().getLabel(), settings.rounds());
+            if (settings.mode() == GameMode.ITEM) {
+                wordsForItems = wordService.readItemWords();
+            }
         } catch (RuntimeException e) {
-            System.err.println("문제를 가져오지 못함: " + e);
-            words = List.of(); // 문제가 없으면 바로 게임을 끝내 방이 대기 상태로 돌아가게 한다
-        }
-        List<String> wordsForItems = List.of();
-        if (settings.mode() == GameMode.ITEM) {
-            wordsForItems = wordService.readItemWords();
+            log.error("게임에 필요한 단어를 조회하지 못했습니다. 모드: {}", settings.mode(), e);
+            words = List.of(); // GAME_END를 보내 방을 대기 상태로 되돌린다.
         }
         List<String> out = new ArrayList<>();
         RoundTimer timer;
