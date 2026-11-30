@@ -27,7 +27,7 @@ class NetworkBoundaryTest {
             public void onAnswer(ParticipantInfo player, String answer, Consumer<String> send) { answers.add(player); }
             public void onRoomEmpty() { empty.countDown(); }
         };
-        try (LobbyServer server = new LobbyServer(InetAddress.getLoopbackAddress(), 0, game)) {
+        try (GameSocketServer server = new GameSocketServer(InetAddress.getLoopbackAddress(), 0, game)) {
             Consumer<String> previousGame;
             try (TcpConnection first = new TcpConnection("127.0.0.1", server.getPort())) {
                 BlockingQueue<String> inbox = new LinkedBlockingQueue<>();
@@ -78,7 +78,7 @@ class NetworkBoundaryTest {
     @Test
     void concurrentJoinsNeverExceedFivePlayers() throws Exception {
         List<TcpConnection> clients = new CopyOnWriteArrayList<>();
-        try (LobbyServer server = new LobbyServer(0); var pool = Executors.newFixedThreadPool(10)) {
+        try (GameSocketServer server = new GameSocketServer(0); var pool = Executors.newFixedThreadPool(10)) {
             CountDownLatch ready = new CountDownLatch(10);
             CountDownLatch go = new CountDownLatch(1);
             List<Future<String>> results = new ArrayList<>();
@@ -113,7 +113,7 @@ class NetworkBoundaryTest {
 
     @Test
     void oversizedRawInputClosesOnlyThatConnection() throws Exception {
-        try (LobbyServer server = new LobbyServer(0); Socket malformed = new Socket("127.0.0.1", server.getPort())) {
+        try (GameSocketServer server = new GameSocketServer(0); Socket malformed = new Socket("127.0.0.1", server.getPort())) {
             malformed.setSoTimeout(3000);
             malformed.getOutputStream().write(("x".repeat(LobbyConstants.MAX_LINE_LENGTH + 1) + "\n").getBytes(StandardCharsets.UTF_8));
             malformed.getOutputStream().flush();

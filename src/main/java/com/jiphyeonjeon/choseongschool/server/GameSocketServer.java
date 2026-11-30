@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * 10주차 채팅 서버처럼 접속마다 Thread 하나를 만들고,
  * 모두가 함께 쓰는 방 상태는 synchronized로 한 번에 한 Thread만 바꾼다.
  */
-public final class LobbyServer implements AutoCloseable {
+public final class GameSocketServer implements AutoCloseable {
     private final ServerSocket listener;
     private final List<Socket> sockets = new CopyOnWriteArrayList<>();
     private final Map<Integer, Session> members = new LinkedHashMap<>(); // 입장 순서 유지: 첫 번째가 반장
@@ -32,15 +32,15 @@ public final class LobbyServer implements AutoCloseable {
     private long countdownId; // 취소된 카운트다운과 이전 게임의 늦은 전송을 구분
     private final GameEvents gameEvents;
 
-    public LobbyServer(int port) throws IOException {
+    public GameSocketServer(int port) throws IOException {
         this(InetAddress.getLoopbackAddress(), port, null);
     }
 
-    public LobbyServer(InetAddress bindAddress, int port, GameEvents gameEvents) throws IOException {
+    public GameSocketServer(InetAddress bindAddress, int port, GameEvents gameEvents) throws IOException {
         this.gameEvents = gameEvents;
         listener = new ServerSocket();
         listener.bind(new InetSocketAddress(bindAddress, port));
-        Thread accept = new Thread(this::acceptLoop, "lobby-accept");
+        Thread accept = new Thread(this::acceptLoop, "game-socket-accept");
         accept.setDaemon(true);
         accept.start();
     }
@@ -52,7 +52,7 @@ public final class LobbyServer implements AutoCloseable {
             try {
                 Socket socket = listener.accept();
                 sockets.add(socket);
-                Thread client = new Thread(() -> handle(socket), "lobby-client");
+                Thread client = new Thread(() -> handle(socket), "game-client-session");
                 client.setDaemon(true);
                 client.start();
             } catch (IOException e) {
@@ -273,7 +273,7 @@ public final class LobbyServer implements AutoCloseable {
     public static void main(String[] args) throws Exception {
         int port = args.length == 0 ? LobbyConstants.DEFAULT_PORT : Integer.parseInt(args[0]);
         InetAddress bindAddress = InetAddress.getByName(args.length > 1 ? args[1] : "127.0.0.1");
-        try (LobbyServer server = new LobbyServer(bindAddress, port, null)) {
+        try (GameSocketServer server = new GameSocketServer(bindAddress, port, null)) {
             System.out.println("대기실 서버: " + bindAddress.getHostAddress() + ":" + server.getPort() + " (Enter로 종료)");
             new BufferedReader(new InputStreamReader(System.in)).readLine();
         }

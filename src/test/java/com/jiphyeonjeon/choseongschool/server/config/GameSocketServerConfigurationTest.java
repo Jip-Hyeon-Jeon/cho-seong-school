@@ -21,13 +21,13 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import com.jiphyeonjeon.choseongschool.common.model.LobbySettings;
 import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import com.jiphyeonjeon.choseongschool.server.GameEvents;
-import com.jiphyeonjeon.choseongschool.server.LobbyServer;
+import com.jiphyeonjeon.choseongschool.server.GameSocketServer;
 
 /** DB 없이 대기실 서버 Bean의 생성·게임 로직 주입·종료 정리를 확인한다 */
-class LobbyServerConfigurationTest {
+class GameSocketServerConfigurationTest {
 
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
-			.withUserConfiguration(LobbyServerConfiguration.class)
+			.withUserConfiguration(GameSocketServerConfiguration.class)
 			.withPropertyValues("lobby.bind-address=127.0.0.1", "lobby.port=0");
 
 	/** 게임이 시작되면 onStart 호출을 알려 주는 테스트용 게임 로직 */
@@ -48,7 +48,7 @@ class LobbyServerConfigurationTest {
 	void serverOpensWithSpringAndClosesWithIt() {
 		int[] port = new int[1];
 		runner.run(context -> {
-			LobbyServer server = context.getBean(LobbyServer.class);
+			GameSocketServer server = context.getBean(GameSocketServer.class);
 			port[0] = server.getPort();
 			try (Socket socket = new Socket("127.0.0.1", port[0])) {
 				assertEquals("WELCOME|1", join(socket));
@@ -62,7 +62,7 @@ class LobbyServerConfigurationTest {
 	void gameEventsBeanIsConnectedToServer() {
 		StartRecorder game = new StartRecorder();
 		runner.withBean(GameEvents.class, () -> game).run(context -> {
-			LobbyServer server = context.getBean(LobbyServer.class);
+			GameSocketServer server = context.getBean(GameSocketServer.class);
 			try (Socket socket = new Socket("127.0.0.1", server.getPort())) {
 				join(socket);
 				send(socket, "START");

@@ -18,7 +18,7 @@ class NetworkCountdownCheckTest {
         final TcpConnection connection;
         final NetworkLobbyController controller;
 
-        Client(LobbyServer server, String name) throws Exception {
+        Client(GameSocketServer server, String name) throws Exception {
             view = edt(() -> new LobbyView());
             connection = new TcpConnection("127.0.0.1", server.getPort());
             // 화면 버튼 요청은 컨트롤러가 대기실 상태로 권한을 확인한 뒤 이 연결로 보낸다
@@ -43,7 +43,7 @@ class NetworkCountdownCheckTest {
 
     @org.junit.jupiter.api.Test
     void verifiesBehavior() throws Exception {
-        try (LobbyServer server = new LobbyServer(0);
+        try (GameSocketServer server = new GameSocketServer(0);
              Client host = new Client(server, "jisu")) {
             host.expect("WELCOME|1");
             host.expect("PLAYERS|1|1|1|jisu|0");
@@ -98,7 +98,7 @@ class NetworkCountdownCheckTest {
             }
         }
         // 학동의 퇴장도 동일하게 시작을 취소해야 합니다.
-        try (LobbyServer server = new LobbyServer(0); Client host = new Client(server, "jisu")) {
+        try (GameSocketServer server = new GameSocketServer(0); Client host = new Client(server, "jisu")) {
             host.expect("WELCOME|1"); host.expect("PLAYERS|1|1|1|jisu|0"); host.expect("SETTINGS|LOW|10|30|NORMAL");
             try (Client student = new Client(server, "yuna")) {
                 student.expect("WELCOME|2");
