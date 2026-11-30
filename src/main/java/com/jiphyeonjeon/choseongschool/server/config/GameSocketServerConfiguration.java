@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.jiphyeonjeon.choseongschool.common.network.NetworkConstants;
 import com.jiphyeonjeon.choseongschool.server.GameEvents;
 import com.jiphyeonjeon.choseongschool.server.GameSocketServer;
 
@@ -29,7 +30,7 @@ public class GameSocketServerConfiguration {
 	 */
 	@Bean(destroyMethod = "close")
 	public GameSocketServer gameSocketServer(@Value("${lobby.bind-address:0.0.0.0}") String bindAddress,
-			@Value("${lobby.port:50024}") int port,
+			@Value("${lobby.port:" + NetworkConstants.DEFAULT_PORT + "}") int port,
 			ObjectProvider<GameEvents> gameEvents) throws IOException {
 		GameEvents events = gameEvents.getIfAvailable();
 		GameSocketServer server = new GameSocketServer(InetAddress.getByName(bindAddress), port, events);

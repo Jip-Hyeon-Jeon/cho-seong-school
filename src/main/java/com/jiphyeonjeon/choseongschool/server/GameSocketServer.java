@@ -1,6 +1,6 @@
 package com.jiphyeonjeon.choseongschool.server;
 
-import com.jiphyeonjeon.choseongschool.common.LobbyConstants;
+import com.jiphyeonjeon.choseongschool.common.network.NetworkConstants;
 import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
 
 import java.io.*;
@@ -79,7 +79,7 @@ public final class GameSocketServer implements AutoCloseable {
     }
 
     public static void main(String[] args) throws Exception {
-        int port = args.length == 0 ? LobbyConstants.DEFAULT_PORT : Integer.parseInt(args[0]);
+        int port = args.length == 0 ? NetworkConstants.DEFAULT_PORT : Integer.parseInt(args[0]);
         InetAddress bindAddress = InetAddress.getByName(args.length > 1 ? args[1] : "127.0.0.1");
         try (GameSocketServer server = new GameSocketServer(bindAddress, port, null)) {
             System.out.println("대기실 서버: " + bindAddress.getHostAddress() + ":" + server.getPort() + " (Enter로 종료)");

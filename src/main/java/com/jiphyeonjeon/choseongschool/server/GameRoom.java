@@ -31,13 +31,17 @@ final class GameRoom {
     }
 
     synchronized boolean join(Session session, String line) {
-        String[] parts = line == null ? new String[0] : line.split("\\|", -1);
+        String[] parts = line == null ? new String[0] : LineMessages.split(line);
         if (parts.length != 3 || !parts[0].equals("JOIN")) return reject(session, "BAD_JOIN");
         String nickname = parts[1].trim();
         if (nickname.isBlank() || nickname.length() > LobbyConstants.MAX_NICKNAME_LENGTH || nickname.chars().anyMatch(Character::isISOControl)) {
             return reject(session, "BAD_NICKNAME");
         }
-        if (!parts[2].matches("[0-4]")) return reject(session, "BAD_CHARACTER");
+        String characterField = parts[2];
+        int character = characterField.length() == 1 ? characterField.charAt(0) - '0' : -1;
+        if (character < 0 || character > '9' - '0' || character >= LobbyConstants.CHARACTER_COUNT) {
+            return reject(session, "BAD_CHARACTER");
+        }
         if (state != RoomState.WAITING) return reject(session, "ROOM_BUSY");
         if (members.size() >= LobbyConstants.MAX_PLAYERS) return reject(session, "ROOM_FULL");
         for (Session member : members.values()) {
@@ -45,11 +49,11 @@ final class GameRoom {
         }
         session.id = nextId++;
         session.nickname = nickname;
-        session.character = parts[2];
+        session.character = character;
         members.put(session.id, session);
-        session.send("WELCOME|" + session.id);
+        session.send("WELCOME" + Protocol.SEPARATOR + session.id);
         broadcastPlayers();
-        session.send("SETTINGS|" + settings.fields());
+        session.send("SETTINGS" + Protocol.SEPARATOR + settings.fields());
         return true;
     }
 
@@ -61,7 +65,7 @@ final class GameRoom {
             else startCountdown();
             return;
         }
-        String[] fields = line.split("\\|", -1);
+        String[] fields = LineMessages.split(line);
         if (fields[0].equals("ANSWER")) {
             if (state != RoomState.PLAYING) commandError(session, "NOT_PLAYING");
             else if (fields.length != 2 || fields[1].isBlank()
@@ -90,7 +94,7 @@ final class GameRoom {
             commandError(session, error);
             return;
         }
-        for (Session member : members.values()) member.send("SETTINGS|" + settings.fields());
+        for (Session member : members.values()) member.send("SETTINGS" + Protocol.SEPARATOR + settings.fields());
     }
 
     private boolean isHost(Session session) {
@@ -98,12 +102,12 @@ final class GameRoom {
     }
 
     private void commandError(Session session, String error) {
-        session.send("ERROR|" + error);
-        session.send("SETTINGS|" + settings.fields());
+        session.send("ERROR" + Protocol.SEPARATOR + error);
+        session.send("SETTINGS" + Protocol.SEPARATOR + settings.fields());
     }
 
     private boolean reject(Session session, String reason) {
-        session.send("ERROR|" + reason);
+        session.send("ERROR" + Protocol.SEPARATOR + reason);
         return false;
     }
 
@@ -120,7 +124,7 @@ final class GameRoom {
         for (int number = 3; number >= 1; number--) {
             synchronized (this) {
                 if (!isCountingDown(id)) return;
-                broadcast("COUNTDOWN|" + number);
+                broadcast("COUNTDOWN" + Protocol.SEPARATOR + number);
             }
             try {
                 Thread.sleep(1000);
@@ -160,7 +164,7 @@ final class GameRoom {
     private void endGame() {
         state = RoomState.WAITING;
         countdownId++; // 끝난 게임이 늦게 보내는 메시지는 무시
-        for (Session member : members.values()) member.send("SETTINGS|" + settings.fields());
+        for (Session member : members.values()) member.send("SETTINGS" + Protocol.SEPARATOR + settings.fields());
     }
 
     private void broadcast(String line) {
@@ -181,15 +185,17 @@ final class GameRoom {
             if (gameEvents != null) gameEvents.onRoomEmpty();
         }
         broadcastPlayers();
-        if (cancel) broadcast("START_CANCELLED|PLAYER_LEFT");
+        if (cancel) broadcast("START_CANCELLED" + Protocol.SEPARATOR + "PLAYER_LEFT");
     }
 
     private void broadcastPlayers() {
         if (members.isEmpty()) return;
         int hostId = members.keySet().iterator().next();
-        StringBuilder line = new StringBuilder("PLAYERS|" + hostId + "|" + members.size());
+        StringBuilder line = new StringBuilder("PLAYERS" + Protocol.SEPARATOR + hostId + Protocol.SEPARATOR + members.size());
         for (Session member : members.values()) {
-            line.append('|').append(member.id).append('|').append(member.nickname).append('|').append(member.character);
+            line.append(Protocol.SEPARATOR).append(member.id)
+                    .append(Protocol.SEPARATOR).append(member.nickname)
+                    .append(Protocol.SEPARATOR).append(member.character);
         }
         for (Session member : members.values()) member.send(line.toString());
     }
@@ -199,13 +205,13 @@ final class GameRoom {
         private final Consumer<String> sendLine;
         private int id;
         private String nickname;
-        private String character;
+        private int character;
 
         Session(Consumer<String> sendLine) {
             this.sendLine = sendLine;
         }
 
-        ParticipantInfo info() { return new ParticipantInfo(Integer.toString(id), nickname, Integer.parseInt(character)); }
+        ParticipantInfo info() { return new ParticipantInfo(Integer.toString(id), nickname, character); }
 
         void send(String line) { sendLine.accept(line); }
     }

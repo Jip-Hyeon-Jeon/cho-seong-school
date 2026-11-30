@@ -1,5 +1,6 @@
 package com.jiphyeonjeon.choseongschool.client.controller;
 
+import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
 import com.jiphyeonjeon.choseongschool.common.GameConstants.Protocol;
 import com.jiphyeonjeon.choseongschool.client.GameScreenListener;
 import com.jiphyeonjeon.choseongschool.common.LobbyConstants;
@@ -53,7 +54,7 @@ public final class NetworkLobbyController {
 
     /** 반장이 학칙 버튼을 누름: 바꿀 수 있을 때만 서버로 보내고 확정을 기다린다 */
     private void requestSettings(LobbySettings proposed) {
-        if (state.requestSettings()) sender.accept("SET_SETTINGS|" + proposed.fields());
+        if (state.requestSettings()) sender.accept("SET_SETTINGS" + Protocol.SEPARATOR + proposed.fields());
         view.render(state);
     }
 
@@ -72,7 +73,7 @@ public final class NetworkLobbyController {
 
     private void apply(String line) {
         if (!state.isConnected() || line == null) return;
-        String[] fields = line.split("\\|", -1);
+        String[] fields = LineMessages.split(line);
         try {
             switch (fields[0]) {
                 case "WELCOME" -> {

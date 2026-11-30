@@ -1,5 +1,6 @@
 package com.jiphyeonjeon.choseongschool.client.controller;
 
+import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
 import com.jiphyeonjeon.choseongschool.common.GameConstants.Protocol;
 import com.jiphyeonjeon.choseongschool.client.view.GameRoomView;
 import com.jiphyeonjeon.choseongschool.common.model.ItemKind;
@@ -152,7 +153,7 @@ public class GameRoomController {
 
     /** 소켓 수신 스레드가 서버 메시지 한 줄을 받을 때마다 호출한다 */
     public void handle(String line) {
-        String[] f = line.split("\\|", -1); // |는 정규식 기호라 \\|, -1은 "HINT|"처럼 끝의 빈 칸도 남긴다
+        String[] f = LineMessages.split(line);
         MessageHandler handler = handlers.get(f[0]);
         if (handler == null) {
             return; // 게임 화면이 모르는 메시지
