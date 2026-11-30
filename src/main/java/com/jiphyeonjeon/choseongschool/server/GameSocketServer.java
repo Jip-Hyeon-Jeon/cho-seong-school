@@ -47,6 +47,8 @@ public final class GameSocketServer implements AutoCloseable {
 
     public int getPort() { return listener.getLocalPort(); }
 
+    public boolean isClosed() { return listener.isClosed(); }
+
     private void acceptLoop() {
         while (running) {
             try {
