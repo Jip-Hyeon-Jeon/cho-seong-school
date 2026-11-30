@@ -25,11 +25,11 @@ import java.util.Random;
 import java.util.function.Consumer;
 
 /**
- * 방(LobbyServer) 하나당 게임 한 판을 진행한다. 메시지 형식은 GameConstants.Protocol을 따른다.
+ * 방(GameSocketServer) 하나당 게임 한 판을 진행한다. 메시지 형식은 GameConstants.Protocol을 따른다.
  * <p>
  * 스레드 모델: 게임 상태는 synchronized(this)로 보호한다.
  * 단, 잠근 채로 broadcast하지 않는다. 먼저 잠근 채 보낼 줄을 목록에 모으고, 잠금을 놓은 뒤에 보낸다.
- * LobbyServer는 방을 잠근 채 이 클래스를 부르고 broadcast도 방을 잠그기 때문에,
+ * GameSocketServer는 방을 잠근 채 이 클래스를 부르고 broadcast도 방을 잠그기 때문에,
  * 이 클래스의 잠금을 쥔 채 broadcast하면 서로 상대의 잠금을 기다리며 멈출 수 있다(교착 상태).
  * (순서는 항상 방 잠금 → 이 클래스 잠금이고, 이 클래스 잠금 → 방 잠금은 만들지 않는다.)
  * DB 조회는 방을 막지 않도록 별도 Thread에서 한다.
@@ -94,7 +94,7 @@ public class GameService implements GameEvents, DisposableBean {
             }
             startEpoch = epoch;
         }
-        // LobbyServer가 방을 잠근 채 부르므로, DB 조회는 별도 Thread에서 한다
+        // GameSocketServer가 방을 잠근 채 부르므로, DB 조회는 별도 Thread에서 한다
         runInThread("game-start", () -> loadWordsAndStart(settings, startEpoch));
     }
 
@@ -348,7 +348,7 @@ public class GameService implements GameEvents, DisposableBean {
         startTimer(timer, roundEpoch);
     }
 
-    /** 점수 높은 순으로 최종 결과를 담는다. LobbyServer는 GAME_END를 보고 방을 대기 상태로 되돌린다. synchronized(this) 안에서만 부른다 */
+    /** 점수 높은 순으로 최종 결과를 담는다. GameSocketServer는 GAME_END를 보고 방을 대기 상태로 되돌린다. synchronized(this) 안에서만 부른다 */
     private void finishGame(List<String> out) {
         resetRound();
         finished = true;
@@ -369,7 +369,7 @@ public class GameService implements GameEvents, DisposableBean {
         synchronized (this) {
             players.remove(player.id());
         }
-        // LobbyServer가 방을 잠근 채 부르고, 이 뒤에 PLAYERS를 보낸다. 화면은 PLAYERS를 받으면 학동 줄을 다시 그리므로
+        // GameSocketServer가 방을 잠근 채 부르고, 이 뒤에 PLAYERS를 보낸다. 화면은 PLAYERS를 받으면 학동 줄을 다시 그리므로
         // 남은 사람의 점수는 PLAYERS 다음에 가야 한다. 별도 Thread의 전송은 방 잠금이 풀린 뒤에야 나가므로 순서가 맞는다
         runInThread("game-leave", () -> {
             List<String> out = new ArrayList<>();

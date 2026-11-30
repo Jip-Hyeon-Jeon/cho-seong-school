@@ -35,7 +35,7 @@ class GameEndCheckTest {
     @Test
     void gameEndReturnsRoomToWaiting() throws Exception {
         InstantGame game = new InstantGame();
-        try (LobbyServer server = new LobbyServer(InetAddress.getLoopbackAddress(), 0, game);
+        try (GameSocketServer server = new GameSocketServer(InetAddress.getLoopbackAddress(), 0, game);
              TcpConnection jisu = new TcpConnection("127.0.0.1", server.getPort())) {
             BlockingQueue<String> inbox = new LinkedBlockingQueue<>();
             jisu.startReceiving(inbox::add, () -> { });

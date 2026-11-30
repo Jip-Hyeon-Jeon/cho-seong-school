@@ -13,10 +13,10 @@ Java 21, 프로젝트 루트에서 실행한다.
 .\gradlew.bat runClient
 ```
 
-`runServer`는 Spring 앱 하나로 DB와 대기실 TCP 서버를 함께 실행한다(`server.config.LobbyServerConfiguration`).
+`runServer`는 Spring 앱 하나로 DB와 대기실 TCP 서버를 함께 실행한다(`server.config.GameSocketServerConfiguration`).
 DB 계정은 프로젝트 루트의 `application-secret.properties`(gitignore)나 환경 변수 `DB_USERNAME`, `DB_PASSWORD`로 넣는다.
 대기실 주소와 포트는 `application.properties`의 `lobby.bind-address`(기본 `0.0.0.0`, 같은 Wi-Fi의 다른 PC도 접속), `lobby.port`(기본 50024)로 바꾼다.
-Ctrl+C로 종료하면 Spring이 `LobbyServer.close()`로 소켓과 스레드를 정리한다.
+Ctrl+C로 종료하면 Spring이 `GameSocketServer.close()`로 소켓과 스레드를 정리한다.
 
 DB 없이 대기실만 확인할 때는 `.\gradlew.bat runLobbyServer --args="50024 127.0.0.1"`을 쓰고 Enter로 종료한다. 이때는 게임 로직이 연결되지 않는다.
 클라이언트(`client.ClientMain`)는 창 하나에서 로그인 → 대기실 → 게임 화면을 차례로 보여 준다.
@@ -59,7 +59,7 @@ client.connect(serverIp, 50024, nickname, characterIndex);
 PR #2의 컨트롤러에는 `new GameRoomController(gameView, client::send)`로 기존 연결을 넘긴다.
 `gameView.setPlayers(...)`에는 참가자의 닉네임 목록을 전달한다. 소켓·수신 스레드를 새로 만들지 않는다.
 
-서버는 `LobbyServer(bindAddress, port, GameEvents)`로 게임 로직을 연결한다.
+서버는 `GameSocketServer(bindAddress, port, GameEvents)`로 게임 로직을 연결한다.
 `GameEvents` 구현체를 `@Component`로 등록하면 `runServer` 실행 시 Spring이 자동으로 주입한다. `WordService` 같은 DB Bean도 생성자로 받을 수 있다.
 `onStart`에서 출제·문제 타이머를 시작하고 `onAnswer`에서 정답을 판정한 뒤 `broadcast`로 전송한다.
 `GameEvents`는 방 상태를 잠근(synchronized) 채로 호출되므로 DB 조회 같은 긴 작업으로 오래 막지 않는다. `onLeave`, `onRoomEmpty`와 서버 종료 시 타이머·자원을 정리한다.

@@ -93,7 +93,7 @@ choseongschool/
 │   ├─ model/                     대기실 상태(`LobbyState`), 게임 세션, 결과 점수
 │   └─ network/                   TCP 연결(`TcpConnection`)
 ├─ server/                        `runServer`로 뜨는 서버
-│   ├─ LobbyServer, GameEvents    대기실 소켓 서버와 게임 로직 연결점
+│   ├─ GameSocketServer, GameEvents    게임 TCP 서버와 게임 로직 연결점
 │   ├─ config/ entity/ repository/ service/    Spring 설정과 단어 DB, 게임 진행
 │   └─ timer/                     라운드 타이머
 └─ common/                        양쪽이 함께 쓰는 것

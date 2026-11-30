@@ -416,7 +416,7 @@ class GameServiceTest {
     }
 
     @Test
-    @DisplayName("방을 잠근 채 호출하고 broadcast도 방을 잠가도(LobbyServer 방식) 서로 기다리며 멈추지 않는다")
+    @DisplayName("방을 잠근 채 호출하고 broadcast도 방을 잠가도(GameSocketServer 방식) 서로 기다리며 멈추지 않는다")
     void doesNotDeadlockWithRoomLock() throws Exception {
         Object room = new Object();
         Consumer<String> lockingBroadcast = line -> {
@@ -425,7 +425,7 @@ class GameServiceTest {
             }
         };
         LobbySettings quick = settings(Difficulty.MEDIUM, 1, 1);
-        // LobbyServer처럼 방을 잠근 채로 게임 로직을 부른다
+        // GameSocketServer처럼 방을 잠근 채로 게임 로직을 부른다
         synchronized (room) {
             game.onStart(List.of(alice), quick, lockingBroadcast);
         }

@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
- * 실제 LobbyServer와 GameService를 소켓으로 연결해, 두 사람이 같은 순간에 답을 보내고 타이머가 동시에 돌아도
+ * 실제 GameSocketServer와 GameService를 소켓으로 연결해, 두 사람이 같은 순간에 답을 보내고 타이머가 동시에 돌아도
  * 서로 기다리며 멈추지 않고 게임이 끝까지 진행되는지 확인한다 (실행에 15초 안팎).
  */
 class GameServiceIntegrationTest {
@@ -47,7 +47,7 @@ class GameServiceIntegrationTest {
         GameService game = new GameService(wordService, new ItemService());
 
         ExecutorService pool = Executors.newFixedThreadPool(2);
-        try (LobbyServer server = new LobbyServer(InetAddress.getLoopbackAddress(), 0, game);
+        try (GameSocketServer server = new GameSocketServer(InetAddress.getLoopbackAddress(), 0, game);
              TcpConnection first = new TcpConnection("127.0.0.1", server.getPort());
              TcpConnection second = new TcpConnection("127.0.0.1", server.getPort())) {
             BlockingQueue<String> firstInbox = new LinkedBlockingQueue<>();
