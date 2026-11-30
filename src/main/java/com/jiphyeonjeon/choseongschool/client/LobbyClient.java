@@ -7,14 +7,18 @@ import com.jiphyeonjeon.choseongschool.client.network.TcpConnection;
 import com.jiphyeonjeon.choseongschool.client.view.LobbyView;
 import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.SwingUtilities;
+import java.io.IOException;
 
 /**
  * 로그인 이후 연결 수명 관리 및 게임 화면과 공유하는 송신 기능.
  * 10주차 채팅 클라이언트처럼 연결은 별도 Thread에서 만들고, 보내기는 TcpConnection.send(synchronized)로 직접 한다.
  */
 public final class LobbyClient implements AutoCloseable {
+    private static final Logger log = LoggerFactory.getLogger(LobbyClient.class);
     private final NetworkLobbyController controller;
     private TcpConnection connection;   // synchronized 메서드로만 읽고 쓴다
     private boolean closed;
@@ -36,22 +40,42 @@ public final class LobbyClient implements AutoCloseable {
         if (host == null || host.isBlank() || port < 1 || port > 65535) throw new IllegalArgumentException("접속 주소를 확인하세요.");
         ParticipantInfo player = new ParticipantInfo("local", nickname == null ? null : nickname.trim(), character);
         markStarted();
-        Thread connector = new Thread(() -> {
-            try {
-                TcpConnection current = new TcpConnection(host, port);
-                if (!setConnection(current)) return; // 연결 중에 이미 닫혔으면 정리하고 끝
-                current.startReceiving(controller::handle, () -> {
-                    controller.onClosed();
-                    close();
-                });
-                current.send("JOIN" + Protocol.SEPARATOR + player.nickname() + Protocol.SEPARATOR + player.character());
-            } catch (Exception e) {
-                if (!isClosed()) controller.onConnectFailed();
-                close();
-            }
-        }, "lobby-connect");
+        Thread connector = new Thread(() -> connectAndJoin(host, port, player), "lobby-connect");
         connector.setDaemon(true);
         connector.start();
+    }
+
+    private void connectAndJoin(String host, int port, ParticipantInfo player) {
+        TcpConnection current;
+        try {
+            current = new TcpConnection(host, port);
+        } catch (IOException | RuntimeException e) {
+            initialConnectionFailed("TCP 연결", host, port, e);
+            return;
+        }
+        if (!setConnection(current)) return; // 연결 중에 이미 닫혔으면 정리하고 끝
+
+        try {
+            current.startReceiving(controller::handle, () -> {
+                controller.onClosed();
+                close();
+            });
+        } catch (RuntimeException e) {
+            initialConnectionFailed("수신 시작", host, port, e);
+            return;
+        }
+
+        try {
+            current.send("JOIN" + Protocol.SEPARATOR + player.nickname() + Protocol.SEPARATOR + player.character());
+        } catch (RuntimeException e) {
+            initialConnectionFailed("JOIN 요청 전송", host, port, e);
+        }
+    }
+
+    private void initialConnectionFailed(String stage, String host, int port, Exception cause) {
+        log.warn("{} 실패 (서버 {}:{})", stage, host, port, cause);
+        if (!isClosed()) controller.onConnectFailed();
+        close();
     }
 
     /** 한 줄 전송. 실패하면 컨트롤러에 알리고 연결을 닫는다 */

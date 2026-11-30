@@ -12,6 +12,8 @@ import com.jiphyeonjeon.choseongschool.client.model.LobbyState;
 import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import com.jiphyeonjeon.choseongschool.common.model.RoomState;
 import com.jiphyeonjeon.choseongschool.client.view.LobbyView;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -22,6 +24,7 @@ import javax.swing.SwingUtilities;
  * 게임이 시작되면 게임 관련 메시지는 GameScreenListener로 넘긴다.
  */
 public final class NetworkLobbyController {
+    private static final Logger log = LoggerFactory.getLogger(NetworkLobbyController.class);
     private final LobbyView view;
     private final LobbyState state = new LobbyState();
     private final GameScreenListener gameScreen;
@@ -119,6 +122,7 @@ public final class NetworkLobbyController {
                         return; // 명령 거부 시 연결 유지
                     }
                     endMessage = joinErrorMessage(fields[1]);
+                    log.info("서버가 입장을 거절했습니다. {}", endMessage);
                     close(endMessage);
                 }
                 // 대기실 메시지가 아니면 게임 메시지: 게임 중에만 게임 화면으로 그대로 전달
