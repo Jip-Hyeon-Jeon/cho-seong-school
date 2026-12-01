@@ -4,7 +4,7 @@ import java.util.List;
 
 import javax.swing.SwingUtilities;
 
-import com.jiphyeonjeon.choseongschool.client.model.Player;
+import com.jiphyeonjeon.choseongschool.client.model.ResultPlayer;
 import com.jiphyeonjeon.choseongschool.client.view.ResultView;
 
 public class ResultController {
@@ -36,7 +36,7 @@ public class ResultController {
 
 	//서버에서 최종 결과를 받았을 때 호출
 	//통신 스레드에서 불러도 되도록 화면 변경은 Swing 스레드로 넘김
-	public void showFinalResult(List<Player> players) {
+	public void showFinalResult(List<ResultPlayer> players) {
 		SwingUtilities.invokeLater(() -> view.showResult(players));
 	}
 
