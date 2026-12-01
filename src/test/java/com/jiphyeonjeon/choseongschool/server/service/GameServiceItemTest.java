@@ -1,5 +1,6 @@
 package com.jiphyeonjeon.choseongschool.server.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -9,6 +10,9 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -34,21 +38,7 @@ class GameServiceItemTest {
 
     @Test
     void itemAppearsAndFirstTyperGetsIt() throws Exception {
-        WordService wordService = mock(WordService.class);
-        when(wordService.readByLevel(anyString(), anyInt()))
-                .thenReturn(List.of(new Word("사과", "ㅅㄱ를 먹었다", "하", "과일")));
-        when(wordService.readItemWords()).thenReturn(List.of("일석이조"));
-        game = new GameService(wordService, new ItemService());
-
-        // 한 라운드짜리 게임이라 마지막 라운드에서 아이템이 꼭 나온다
-        LobbySettings settings = mock(LobbySettings.class);
-        when(settings.difficulty()).thenReturn(Difficulty.LOW);
-        when(settings.rounds()).thenReturn(1);
-        when(settings.seconds()).thenReturn(10);
-        when(settings.mode()).thenReturn(GameMode.ITEM);
-        game.onStart(List.of(alice, bob), settings, lines::add);
-
-        waitFor("ITEM|");
+        startItemGame();
         assertTrue(find("ITEM|").contains("|일석이조|"));
 
         game.onAnswer(bob, "일석이조", null);
@@ -67,6 +57,47 @@ class GameServiceItemTest {
 
         game.onAnswer(alice, "일석이조", null); // 이미 먹은 아이템
         assertFalse(lines.contains("ITEM_GET|영희|GOTGAM") || lines.contains("ITEM_GET|영희|YAKGWA"));
+    }
+
+    @Test
+    void onlyOnePlayerGetsItemWhenBothAnswerAtOnce() throws Exception {
+        startItemGame();
+        var ready = new CyclicBarrier(2);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var first = pool.submit(() -> {
+                ready.await(3, TimeUnit.SECONDS);
+                game.onAnswer(alice, "일석이조", null);
+                return null;
+            });
+            var second = pool.submit(() -> {
+                ready.await(3, TimeUnit.SECONDS);
+                game.onAnswer(bob, "일석이조", null);
+                return null;
+            });
+            first.get(5, TimeUnit.SECONDS);
+            second.get(5, TimeUnit.SECONDS);
+            assertEquals(1, lines.stream().filter(line -> line.startsWith("ITEM_GET|")).count());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private void startItemGame() throws InterruptedException {
+        WordService wordService = mock(WordService.class);
+        when(wordService.readByLevel(anyString(), anyInt()))
+                .thenReturn(List.of(new Word("사과", "ㅅㄱ를 먹었다", "하", "과일")));
+        when(wordService.readItemWords()).thenReturn(List.of("일석이조"));
+        game = new GameService(wordService, new ItemService());
+
+        // 한 라운드짜리 게임이라 마지막 라운드에서 아이템이 꼭 나온다
+        LobbySettings settings = mock(LobbySettings.class);
+        when(settings.difficulty()).thenReturn(Difficulty.LOW);
+        when(settings.rounds()).thenReturn(1);
+        when(settings.seconds()).thenReturn(10);
+        when(settings.mode()).thenReturn(GameMode.ITEM);
+        game.onStart(List.of(alice, bob), settings, lines::add);
+        waitFor("ITEM|");
     }
 
     private void waitFor(String prefix) throws InterruptedException {
