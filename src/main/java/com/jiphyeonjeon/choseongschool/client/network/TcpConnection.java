@@ -1,6 +1,6 @@
 package com.jiphyeonjeon.choseongschool.client.network;
 
-import com.jiphyeonjeon.choseongschool.common.LobbyConstants;
+import com.jiphyeonjeon.choseongschool.common.network.NetworkConstants;
 import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
 
 import java.io.*;
@@ -20,7 +20,7 @@ public final class TcpConnection implements AutoCloseable {
     public TcpConnection(String host, int port) throws IOException {
         socket = new Socket();
         try {
-            socket.connect(new InetSocketAddress(host, port), LobbyConstants.CONNECT_TIMEOUT_MS);
+            socket.connect(new InetSocketAddress(host, port), NetworkConstants.CONNECT_TIMEOUT_MS);
             input = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
             output = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
         } catch (IOException e) {

@@ -1,5 +1,6 @@
 package com.jiphyeonjeon.choseongschool.common.model;
 
+import com.jiphyeonjeon.choseongschool.common.GameConstants.Protocol;
 /** 화면과 서버가 공유하는 변경 불가능한 학칙 값 */
 public record LobbySettings(Difficulty difficulty, int rounds, int seconds, GameMode mode) {
     public static final LobbySettings DEFAULT = new LobbySettings(Difficulty.LOW, 10, 30, GameMode.NORMAL);
@@ -17,5 +18,5 @@ public record LobbySettings(Difficulty difficulty, int rounds, int seconds, Game
     }
 
     /** 메시지용 값: 난이도|문제수|초|방식 */
-    public String fields() { return difficulty.name() + "|" + rounds + "|" + seconds + "|" + mode.name(); }
+    public String fields() { return difficulty.name() + Protocol.SEPARATOR + rounds + Protocol.SEPARATOR + seconds + Protocol.SEPARATOR + mode.name(); }
 }

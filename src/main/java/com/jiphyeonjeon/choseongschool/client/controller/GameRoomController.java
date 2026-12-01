@@ -1,5 +1,6 @@
 package com.jiphyeonjeon.choseongschool.client.controller;
 
+import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
 import com.jiphyeonjeon.choseongschool.common.GameConstants.Protocol;
 import com.jiphyeonjeon.choseongschool.client.view.GameRoomView;
 import com.jiphyeonjeon.choseongschool.common.model.ItemKind;
@@ -88,13 +89,40 @@ public class GameRoomController {
         handlers.put(Protocol.GAME_END, f -> endGame(f));
 
         // 묘수전
-        handlers.put(Protocol.ITEM, f -> view.showItem(ItemKind.valueOf(f[1]), f[2], Integer.parseInt(f[3]),
-                Integer.parseInt(f[4]), Integer.parseInt(f[5]), Integer.parseInt(f[6])));
-        handlers.put(Protocol.ITEM_GET, f -> {
-            view.hideItem();
-            view.showItemBubble(f[1], ItemKind.valueOf(f[2]));
-        });
+        handlers.put(Protocol.ITEM, this::showItem);
+        handlers.put(Protocol.ITEM_GET, this::showItemPickup);
         handlers.put(Protocol.BLOCK, f -> block(f[1], Integer.parseInt(f[2])));
+    }
+
+    private void showItem(String[] fields) {
+        if (fields.length != 7 || fields[2].isBlank()) return;
+        ItemKind kind = parseItemKind(fields[1]);
+        if (kind == null) return;
+
+        int[] path = new int[4];
+        for (int i = 0; i < path.length; i++) {
+            int coordinate = Integer.parseInt(fields[i + 3]);
+            if (coordinate < 0 || coordinate > 1000) return; // 아이템 좌표는 천분율이다.
+            path[i] = coordinate;
+        }
+        view.showItem(kind, fields[2], path[0], path[1], path[2], path[3]);
+    }
+
+    private void showItemPickup(String[] fields) {
+        if (fields.length != 3 || fields[1].isBlank()) return;
+        ItemKind kind = parseItemKind(fields[2]);
+        if (kind == null) return;
+
+        view.hideItem();
+        view.showItemBubble(fields[1], kind);
+    }
+
+    private static ItemKind parseItemKind(String value) {
+        try {
+            return ItemKind.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public void setGameEndListener(GameEndListener listener) {
@@ -152,7 +180,7 @@ public class GameRoomController {
 
     /** 소켓 수신 스레드가 서버 메시지 한 줄을 받을 때마다 호출한다 */
     public void handle(String line) {
-        String[] f = line.split("\\|", -1); // |는 정규식 기호라 \\|, -1은 "HINT|"처럼 끝의 빈 칸도 남긴다
+        String[] f = LineMessages.split(line);
         MessageHandler handler = handlers.get(f[0]);
         if (handler == null) {
             return; // 게임 화면이 모르는 메시지
