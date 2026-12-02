@@ -78,7 +78,7 @@ Java 21이 필요하고, 프로젝트 루트에서 실행합니다.
 - `runClient`: 게임 창을 엽니다. 같은 Wi-Fi의 다른 PC에서도 서버 주소를 입력해 접속할 수 있습니다.
 - DB 없이 대기실만 확인하려면 `.\gradlew.bat runLobbyServer`를 사용합니다. 이때는 게임 로직이 연결되지 않습니다.
 
-대기실 메시지 규약과 게임 연결 방법은 [docs/lobby.md](docs/lobby.md)에 있습니다.
+방 메시지 규약과 게임 연결 방법은 [docs/network.md](docs/network.md)에 있습니다.
 
 ## 패키지 구조
 
@@ -99,7 +99,7 @@ choseongschool/
 └─ common/                        양쪽이 함께 쓰는 것
     ├─ model/                     참가자, 학칙, 난이도, 방 상태
     ├─ network/                   한 줄 단위 메시지 검증·읽기(`LineMessages`)
-    └─ LobbyConstants, GameConstants    상수와 메시지 규약(`Protocol`)
+    └─ RoomConstants, GameConstants    상수와 메시지 규약(`Protocol`)
 ```
 
 ## 설계 요약

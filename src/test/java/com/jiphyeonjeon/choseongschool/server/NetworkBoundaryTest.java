@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
 import com.jiphyeonjeon.choseongschool.common.network.NetworkConstants;
-import com.jiphyeonjeon.choseongschool.common.LobbyConstants;
+import com.jiphyeonjeon.choseongschool.common.RoomConstants;
 import com.jiphyeonjeon.choseongschool.client.network.TcpConnection;
 import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import com.jiphyeonjeon.choseongschool.common.model.LobbySettings;
@@ -131,13 +131,13 @@ class NetworkBoundaryTest {
     @Test
     void joinRequiresAnAsciiCharacterNumberInRange() {
         GameRoom room = new GameRoom(null, () -> true);
-        for (String invalid : List.of("", "00", "+0", "０", Integer.toString(LobbyConstants.CHARACTER_COUNT))) {
+        for (String invalid : List.of("", "00", "+0", "０", Integer.toString(RoomConstants.CHARACTER_COUNT))) {
             List<String> replies = new ArrayList<>();
             assertFalse(room.join(new GameRoom.Session(replies::add), "JOIN|jisu|" + invalid));
             assertEquals(List.of("ERROR|BAD_CHARACTER"), replies);
         }
         List<String> replies = new ArrayList<>();
-        assertTrue(room.join(new GameRoom.Session(replies::add), "JOIN|jisu|" + (LobbyConstants.CHARACTER_COUNT - 1)));
+        assertTrue(room.join(new GameRoom.Session(replies::add), "JOIN|jisu|" + (RoomConstants.CHARACTER_COUNT - 1)));
         assertEquals("WELCOME|1", replies.get(0));
     }
 

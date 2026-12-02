@@ -1,5 +1,6 @@
 package com.jiphyeonjeon.choseongschool.server;
 
+import com.jiphyeonjeon.choseongschool.common.RoomConstants.Message;
 import com.jiphyeonjeon.choseongschool.common.network.NetworkConstants;
 import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
 
@@ -59,7 +60,7 @@ public final class GameSocketServer implements AutoCloseable {
             joined = room.join(session, LineMessages.read(input));
             String line;
             while (joined && (line = LineMessages.read(input)) != null) {
-                if (line.equals("QUIT")) break;
+                if (line.equals(Message.QUIT)) break;
                 room.processCommand(session, line);
             }
         } catch (IOException e) {
