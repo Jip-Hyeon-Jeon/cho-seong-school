@@ -68,12 +68,11 @@ public class GameRoomController {
     public GameRoomController(GameRoomView view, MessageSender sender) {
         this.view = view;
         this.sender = sender;
-        view.getInputField().addActionListener(e -> submit()); // Enter
-        view.getSendButton().addActionListener(e -> submit());
+        view.addSubmitListener(e -> submit());
 
         handlers.put(Protocol.QUESTION, f -> {
             view.showQuestion(f[1]);
-            view.getInputField().setText(""); // 전 라운드에 쓰다 만 답을 지운다
+            view.clearInput(); // 전 라운드에 쓰다 만 답을 지운다
             setAnswering(true); // 새 문제가 오면 다시 답을 받는다
         });
         handlers.put(Protocol.HINT, f -> view.showHint(f[1]));
@@ -169,13 +168,13 @@ public class GameRoomController {
     }
 
     private void submit() {
-        String text = view.getInputField().getText().trim();
+        String text = view.getAnswerText();
         // 구분자가 들어가면 메시지 칸이 밀리므로 보내지 않는다 (서버도 같은 검사를 한다)
         if (text.isEmpty() || text.contains(Protocol.SEPARATOR)) {
             return;
         }
         sender.send(Protocol.ANSWER + Protocol.SEPARATOR + text);
-        view.getInputField().setText("");
+        view.clearInput();
     }
 
     /** 소켓 수신 스레드가 서버 메시지 한 줄을 받을 때마다 호출한다 */

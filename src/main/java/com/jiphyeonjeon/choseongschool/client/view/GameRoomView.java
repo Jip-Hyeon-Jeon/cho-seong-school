@@ -14,6 +14,7 @@ import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.Insets;
 import java.awt.RenderingHints;
+import java.awt.event.ActionListener;
 import java.awt.geom.RoundRectangle2D;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -287,6 +288,21 @@ public class GameRoomView extends JPanel {
         double x = itemStartX + (itemEndX - itemStartX) * t;
         double y = itemStartY + (itemEndY - itemStartY) * t;
         ItemPainter.paint((Graphics2D) g, itemKind, itemWord, x, y, Theme.ITEM_SIZE);
+    }
+
+    /** 입력한 답 (앞뒤 공백 제거) */
+    public String getAnswerText() {
+        return inputField.getText().trim();
+    }
+
+    public void clearInput() {
+        inputField.setText("");
+    }
+
+    /** Enter와 제출 버튼에 같은 리스너를 등록한다 */
+    public void addSubmitListener(ActionListener l) {
+        inputField.addActionListener(l);
+        sendButton.addActionListener(l);
     }
 
     public JTextField getInputField() {
