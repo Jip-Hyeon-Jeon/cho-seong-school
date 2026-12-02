@@ -83,6 +83,24 @@ class GameServiceTest {
     }
 
     @Test
+    @DisplayName("출제할 수 없는 예문(줄바꿈 등)의 단어는 미리 빠져서 라운드 번호와 전체 문제 수가 맞는다")
+    void unaskableWordIsExcludedBeforeNumbering() {
+        List<Word> all = new ArrayList<>(words("중", 3, "단어"));
+        Word broken = mock(Word.class);
+        when(broken.getWord()).thenReturn("깨진단어");
+        when(broken.getExample()).thenReturn("줄바꿈이\n있는 예문");
+        when(broken.getLevel()).thenReturn("중");
+        all.add(1, broken);
+        useWords(all);
+
+        start(settings(Difficulty.MEDIUM, 4, 30), alice);
+        awaitLine("ROUND|1|3", 1000);
+        game.onAnswer(alice, answer(1), broadcast);
+
+        awaitLine("ROUND|2|3", 5000); // 예전에는 깨진 단어 자리를 건너뛰어 ROUND|3|4가 왔다
+    }
+
+    @Test
     @DisplayName("해당 난이도 단어가 충분하면 그 난이도만 출제한다")
     void usesOnlySameLevelWhenEnoughWords() {
         List<Word> all = new ArrayList<>(words("하", 5, "쉬운"));
