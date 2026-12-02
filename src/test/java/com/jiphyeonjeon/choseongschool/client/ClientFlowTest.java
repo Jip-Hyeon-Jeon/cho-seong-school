@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.jiphyeonjeon.choseongschool.common.model.LobbySettings;
 import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import com.jiphyeonjeon.choseongschool.server.GameEvents;
-import com.jiphyeonjeon.choseongschool.server.LobbyServer;
+import com.jiphyeonjeon.choseongschool.server.GameSocketServer;
 import com.jiphyeonjeon.choseongschool.client.view.LobbyContainer;
 import com.jiphyeonjeon.choseongschool.client.view.LobbyView;
 import com.jiphyeonjeon.choseongschool.client.view.GameRoomView;
@@ -59,7 +59,7 @@ class ClientFlowTest {
     @Test
     void loginGoesToLobbyAndStartGoesToGameScreen() throws Exception {
         OneQuestionGame game = new OneQuestionGame();
-        try (LobbyServer server = new LobbyServer(InetAddress.getLoopbackAddress(), 0, game)) {
+        try (GameSocketServer server = new GameSocketServer(InetAddress.getLoopbackAddress(), 0, game)) {
             RecordingHost host = new RecordingHost();
             AtomicReference<ClientFlow> flow = new AtomicReference<>();
             SwingUtilities.invokeAndWait(() -> {
@@ -97,7 +97,7 @@ class ClientFlowTest {
 
     @Test
     void gameEndShowsResultAndWaitingRoomButtonReturnsToLobby() throws Exception {
-        try (LobbyServer server = new LobbyServer(InetAddress.getLoopbackAddress(), 0, new InstantGame())) {
+        try (GameSocketServer server = new GameSocketServer(InetAddress.getLoopbackAddress(), 0, new InstantGame())) {
             RecordingHost host = new RecordingHost();
             AtomicReference<ClientFlow> flow = new AtomicReference<>();
             SwingUtilities.invokeAndWait(() -> {
@@ -140,7 +140,7 @@ class ClientFlowTest {
 
     @Test
     void exitInLobbyReturnsToLogin() throws Exception {
-        try (LobbyServer server = new LobbyServer(0)) {
+        try (GameSocketServer server = new GameSocketServer(0)) {
             RecordingHost host = new RecordingHost();
             AtomicReference<ClientFlow> flow = new AtomicReference<>();
             SwingUtilities.invokeAndWait(() -> {
@@ -161,7 +161,7 @@ class ClientFlowTest {
     @Test
     void serverNotRunningStillLetsExitReturnToLogin() throws Exception {
         int unusedPort;
-        try (LobbyServer server = new LobbyServer(0)) {
+        try (GameSocketServer server = new GameSocketServer(0)) {
             unusedPort = server.getPort();
         }
         RecordingHost host = new RecordingHost();

@@ -10,7 +10,7 @@ import com.jiphyeonjeon.choseongschool.common.model.LobbySettings;
 import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import com.jiphyeonjeon.choseongschool.client.view.LobbyContainer;
 import com.jiphyeonjeon.choseongschool.client.view.LobbyView;
-import com.jiphyeonjeon.choseongschool.client.model.Player;
+import com.jiphyeonjeon.choseongschool.client.model.ResultPlayer;
 import com.jiphyeonjeon.choseongschool.client.view.Avatar;
 import com.jiphyeonjeon.choseongschool.client.view.GameRoomView;
 import com.jiphyeonjeon.choseongschool.client.view.LoginView;
@@ -150,8 +150,8 @@ public final class ClientFlow {
             if (!active()) {
                 return;
             }
-            List<Player> players = scores.stream()
-                    .map(s -> new Player(s.nickname(), portrait(s.nickname()), s.score()))
+            List<ResultPlayer> players = scores.stream()
+                    .map(s -> new ResultPlayer(s.nickname(), portrait(s.nickname()), s.score()))
                     .toList();
             ResultView resultView = new ResultView();
             new ResultController(resultView, this::backToLobby, ClientFlow.this::backToLogin)

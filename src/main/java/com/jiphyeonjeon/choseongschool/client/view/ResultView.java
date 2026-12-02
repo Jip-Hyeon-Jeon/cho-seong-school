@@ -31,7 +31,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import com.jiphyeonjeon.choseongschool.client.controller.ResultController;
-import com.jiphyeonjeon.choseongschool.client.model.Player;
+import com.jiphyeonjeon.choseongschool.client.model.ResultPlayer;
 
 /** 최종 결과 화면: 왼쪽 장원(우승자), 오른쪽 합격자 명단(최종 순위) */
 public class ResultView extends JPanel {
@@ -44,7 +44,7 @@ public class ResultView extends JPanel {
 
 	private JButton waitingRoomBtn;
 	private JButton exitBtn;
-	private List<Player> players = new ArrayList<>();	//점수 높은 순
+	private List<ResultPlayer> players = new ArrayList<>();	//점수 높은 순
 
 	public ResultView() {
 		setLayout(null);
@@ -69,16 +69,16 @@ public class ResultView extends JPanel {
 	}
 
 	/** 최종 결과 표시 */
-	public void showResult(List<Player> result) {
+	public void showResult(List<ResultPlayer> result) {
 		players = new ArrayList<>(result);
-		players.sort(Comparator.comparingInt(Player::getScore).reversed());
+		players.sort(Comparator.comparingInt(ResultPlayer::getScore).reversed());
 		repaint();	//paintComponent가 다시 호출됨
 	}
 
 	//나보다 점수가 높은 사람 수 + 1 (동점이면 같은 등수: 1, 1, 3)
-	private int getRank(Player player) {
+	private int getRank(ResultPlayer player) {
 		int rank = 1;
-		for (Player other : players) {
+		for (ResultPlayer other : players) {
 			if (other.getScore() > player.getScore()) {
 				rank++;
 			}
@@ -87,9 +87,9 @@ public class ResultView extends JPanel {
 	}
 
 	//우승자 목록 (공동 우승이면 여러 명, 전원 0점이면 없음)
-	private List<Player> getWinners() {
-		List<Player> winners = new ArrayList<>();
-		for (Player player : players) {
+	private List<ResultPlayer> getWinners() {
+		List<ResultPlayer> winners = new ArrayList<>();
+		for (ResultPlayer player : players) {
 			if (getRank(player) == 1 && player.getScore() > 0) {
 				winners.add(player);
 			}
@@ -128,7 +128,7 @@ public class ResultView extends JPanel {
 		g2.setClip(oldClip);
 		drawBox(g2, 48, 194, 420, 450, 8, 4, null, Theme.GOLD);
 
-		List<Player> winners = getWinners();
+		List<ResultPlayer> winners = getWinners();
 		if (winners.isEmpty()) {
 			//결과가 오기 전에는 명패를 그리지 않음
 			if (!players.isEmpty()) {
@@ -155,7 +155,7 @@ public class ResultView extends JPanel {
 
 		//명패: 글자 길이에 맞춰 너비가 늘어남
 		List<String> names = new ArrayList<>();
-		for (Player winner : winners) {
+		for (ResultPlayer winner : winners) {
 			names.add(winner.getNickname());
 		}
 		String name = String.join(", ", names);
@@ -205,7 +205,7 @@ public class ResultView extends JPanel {
 	}
 
 	//순위 한 줄
-	private void paintRow(Graphics2D g2, Player player, int y, int height) {
+	private void paintRow(Graphics2D g2, ResultPlayer player, int y, int height) {
 		int centerY = y + height / 2 - 1;
 		int rank = getRank(player);
 
@@ -242,7 +242,7 @@ public class ResultView extends JPanel {
 	}
 
 	//둥근 초상화 (이미지가 없으면 빈 원)
-	private void drawPortrait(Graphics2D g2, Player player, int x, int y, int size) {
+	private void drawPortrait(Graphics2D g2, ResultPlayer player, int x, int y, int size) {
 		Image image = getImage(player.getCharacter());
 		if (image == null) {
 			g2.setColor(Theme.PAPER_BORDER);
@@ -266,9 +266,9 @@ public class ResultView extends JPanel {
 			frame.setVisible(true);
 
 			controller.showFinalResult(List.of(
-					new Player("가", Theme.portraitPath(3), 58),
-					new Player("나", Theme.portraitPath(0), 44),
-					new Player("다", Theme.portraitPath(2), 31)));
+					new ResultPlayer("가", Theme.portraitPath(3), 58),
+					new ResultPlayer("나", Theme.portraitPath(0), 44),
+					new ResultPlayer("다", Theme.portraitPath(2), 31)));
 		});
 	}
 }

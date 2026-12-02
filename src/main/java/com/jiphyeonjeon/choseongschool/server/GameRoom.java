@@ -9,88 +9,39 @@ import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import com.jiphyeonjeon.choseongschool.common.model.RoomState;
 import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
 
-import java.io.*;
-import java.net.*;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-/**
- * 입장·퇴장, 학칙, 시작 카운트다운을 공유하는 TCP 서버.
- * 10주차 채팅 서버처럼 접속마다 Thread 하나를 만들고,
- * 모두가 함께 쓰는 방 상태는 synchronized로 한 번에 한 Thread만 바꾼다.
- */
-public final class LobbyServer implements AutoCloseable {
-    private final ServerSocket listener;
-    private final List<Socket> sockets = new CopyOnWriteArrayList<>();
-    private final Map<Integer, Session> members = new LinkedHashMap<>(); // 입장 순서 유지: 첫 번째가 반장
-    private volatile boolean running = true;
+/** 입장·퇴장, 학칙, 카운트다운과 방의 게임 메시지를 관리한다. */
+final class GameRoom {
+    // 방 잠금 안에서 상태 변경과 메시지 전송 순서를 함께 보장한다.
+    private final Map<Integer, Session> members = new LinkedHashMap<>(); // 첫 입장자가 반장
     private int nextId = 1;
     private LobbySettings settings = LobbySettings.DEFAULT;
     private RoomState state = RoomState.WAITING;
     private long countdownId; // 취소된 카운트다운과 이전 게임의 늦은 전송을 구분
     private final GameEvents gameEvents;
+    private final BooleanSupplier serverRunning;
 
-    public LobbyServer(int port) throws IOException {
-        this(InetAddress.getLoopbackAddress(), port, null);
-    }
-
-    public LobbyServer(InetAddress bindAddress, int port, GameEvents gameEvents) throws IOException {
+    GameRoom(GameEvents gameEvents, BooleanSupplier serverRunning) {
         this.gameEvents = gameEvents;
-        listener = new ServerSocket();
-        listener.bind(new InetSocketAddress(bindAddress, port));
-        Thread accept = new Thread(this::acceptLoop, "lobby-accept");
-        accept.setDaemon(true);
-        accept.start();
+        this.serverRunning = serverRunning;
     }
 
-    public int getPort() { return listener.getLocalPort(); }
-
-    private void acceptLoop() {
-        while (running) {
-            try {
-                Socket socket = listener.accept();
-                sockets.add(socket);
-                Thread client = new Thread(() -> handle(socket), "lobby-client");
-                client.setDaemon(true);
-                client.start();
-            } catch (IOException e) {
-                if (running) System.err.println(e.getMessage());
-            }
-        }
-    }
-
-    /** 클라이언트 한 명을 맡는 Thread. 연결이 끊기면 정상 퇴장과 같게 처리한다. */
-    private void handle(Socket socket) {
-        Session session = null;
-        boolean joined = false;
-        try {
-            BufferedReader input = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-            session = new Session(socket);
-            joined = join(session, LineMessages.read(input));
-            String line;
-            while (joined && (line = LineMessages.read(input)) != null) {
-                if (line.equals("QUIT")) break;
-                processCommand(session, line);
-            }
-        } catch (IOException e) {
-            // 연결 끊김과 너무 긴 줄은 아래 finally에서 퇴장으로 처리
-        } finally {
-            if (joined) leave(session);
-            try { socket.close(); } catch (IOException ignored) { }
-            sockets.remove(socket);
-        }
-    }
-
-    private synchronized boolean join(Session session, String line) {
-        String[] parts = line == null ? new String[0] : line.split("\\|", -1);
+    synchronized boolean join(Session session, String line) {
+        String[] parts = line == null ? new String[0] : LineMessages.split(line);
         if (parts.length != 3 || !parts[0].equals("JOIN")) return reject(session, "BAD_JOIN");
         String nickname = parts[1].trim();
         if (nickname.isBlank() || nickname.length() > LobbyConstants.MAX_NICKNAME_LENGTH || nickname.chars().anyMatch(Character::isISOControl)) {
             return reject(session, "BAD_NICKNAME");
         }
-        if (!parts[2].matches("[0-4]")) return reject(session, "BAD_CHARACTER");
+        String characterField = parts[2];
+        int character = characterField.length() == 1 ? characterField.charAt(0) - '0' : -1;
+        if (character < 0 || character > '9' - '0' || character >= LobbyConstants.CHARACTER_COUNT) {
+            return reject(session, "BAD_CHARACTER");
+        }
         if (state != RoomState.WAITING) return reject(session, "ROOM_BUSY");
         if (members.size() >= LobbyConstants.MAX_PLAYERS) return reject(session, "ROOM_FULL");
         for (Session member : members.values()) {
@@ -98,15 +49,15 @@ public final class LobbyServer implements AutoCloseable {
         }
         session.id = nextId++;
         session.nickname = nickname;
-        session.character = parts[2];
+        session.character = character;
         members.put(session.id, session);
-        session.send("WELCOME|" + session.id);
+        session.send("WELCOME" + Protocol.SEPARATOR + session.id);
         broadcastPlayers();
-        session.send("SETTINGS|" + settings.fields());
+        session.send("SETTINGS" + Protocol.SEPARATOR + settings.fields());
         return true;
     }
 
-    private synchronized void processCommand(Session session, String line) {
+    synchronized void processCommand(Session session, String line) {
         if (!members.containsKey(session.id)) return;
         if (line.equals("START")) {
             if (!isHost(session)) commandError(session, "NOT_HOST");
@@ -114,7 +65,7 @@ public final class LobbyServer implements AutoCloseable {
             else startCountdown();
             return;
         }
-        String[] fields = line.split("\\|", -1);
+        String[] fields = LineMessages.split(line);
         if (fields[0].equals("ANSWER")) {
             if (state != RoomState.PLAYING) commandError(session, "NOT_PLAYING");
             else if (fields.length != 2 || fields[1].isBlank()
@@ -143,7 +94,7 @@ public final class LobbyServer implements AutoCloseable {
             commandError(session, error);
             return;
         }
-        for (Session member : members.values()) member.send("SETTINGS|" + settings.fields());
+        for (Session member : members.values()) member.send("SETTINGS" + Protocol.SEPARATOR + settings.fields());
     }
 
     private boolean isHost(Session session) {
@@ -151,12 +102,12 @@ public final class LobbyServer implements AutoCloseable {
     }
 
     private void commandError(Session session, String error) {
-        session.send("ERROR|" + error);
-        session.send("SETTINGS|" + settings.fields());
+        session.send("ERROR" + Protocol.SEPARATOR + error);
+        session.send("SETTINGS" + Protocol.SEPARATOR + settings.fields());
     }
 
     private boolean reject(Session session, String reason) {
-        session.send("ERROR|" + reason);
+        session.send("ERROR" + Protocol.SEPARATOR + reason);
         return false;
     }
 
@@ -173,7 +124,7 @@ public final class LobbyServer implements AutoCloseable {
         for (int number = 3; number >= 1; number--) {
             synchronized (this) {
                 if (!isCountingDown(id)) return;
-                broadcast("COUNTDOWN|" + number);
+                broadcast("COUNTDOWN" + Protocol.SEPARATOR + number);
             }
             try {
                 Thread.sleep(1000);
@@ -192,7 +143,7 @@ public final class LobbyServer implements AutoCloseable {
     }
 
     private boolean isCountingDown(long id) {
-        return running && state == RoomState.STARTING && countdownId == id;
+        return serverRunning.getAsBoolean() && state == RoomState.STARTING && countdownId == id;
     }
 
     /** 게임 로직이 방 전체에 보내는 통로. 이전 게임의 늦은 전송은 버린다. */
@@ -200,7 +151,7 @@ public final class LobbyServer implements AutoCloseable {
         return line -> {
             LineMessages.validate(line);
             synchronized (this) {
-                if (!running || state != RoomState.PLAYING || countdownId != gameId) return;
+                if (!serverRunning.getAsBoolean() || state != RoomState.PLAYING || countdownId != gameId) return;
                 broadcast(line);
                 if (line.equals(Protocol.GAME_END) || line.startsWith(Protocol.GAME_END + Protocol.SEPARATOR)) {
                     endGame();
@@ -213,7 +164,7 @@ public final class LobbyServer implements AutoCloseable {
     private void endGame() {
         state = RoomState.WAITING;
         countdownId++; // 끝난 게임이 늦게 보내는 메시지는 무시
-        for (Session member : members.values()) member.send("SETTINGS|" + settings.fields());
+        for (Session member : members.values()) member.send("SETTINGS" + Protocol.SEPARATOR + settings.fields());
     }
 
     private void broadcast(String line) {
@@ -221,7 +172,7 @@ public final class LobbyServer implements AutoCloseable {
         for (Session member : members.values()) member.send(line);
     }
 
-    private synchronized void leave(Session session) {
+    synchronized void leave(Session session) {
         if (members.remove(session.id) == null) return;
         if (state == RoomState.PLAYING && gameEvents != null) gameEvents.onLeave(session.info());
         boolean cancel = state == RoomState.STARTING;
@@ -234,48 +185,34 @@ public final class LobbyServer implements AutoCloseable {
             if (gameEvents != null) gameEvents.onRoomEmpty();
         }
         broadcastPlayers();
-        if (cancel) broadcast("START_CANCELLED|PLAYER_LEFT");
+        if (cancel) broadcast("START_CANCELLED" + Protocol.SEPARATOR + "PLAYER_LEFT");
     }
 
     private void broadcastPlayers() {
         if (members.isEmpty()) return;
         int hostId = members.keySet().iterator().next();
-        StringBuilder line = new StringBuilder("PLAYERS|" + hostId + "|" + members.size());
+        StringBuilder line = new StringBuilder("PLAYERS" + Protocol.SEPARATOR + hostId + Protocol.SEPARATOR + members.size());
         for (Session member : members.values()) {
-            line.append('|').append(member.id).append('|').append(member.nickname).append('|').append(member.character);
+            line.append(Protocol.SEPARATOR).append(member.id)
+                    .append(Protocol.SEPARATOR).append(member.nickname)
+                    .append(Protocol.SEPARATOR).append(member.character);
         }
         for (Session member : members.values()) member.send(line.toString());
     }
 
-    /** 접속자 한 명의 정보와 보내기용 PrintWriter */
-    private static class Session {
-        private final PrintWriter output;
+    /** 접속자의 방 내부 정보와 메시지 전송 콜백. */
+    static final class Session {
+        private final Consumer<String> sendLine;
         private int id;
         private String nickname;
-        private String character;
+        private int character;
 
-        Session(Socket socket) throws IOException {
-            output = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
+        Session(Consumer<String> sendLine) {
+            this.sendLine = sendLine;
         }
 
-        ParticipantInfo info() { return new ParticipantInfo(Integer.toString(id), nickname, Integer.parseInt(character)); }
+        ParticipantInfo info() { return new ParticipantInfo(Integer.toString(id), nickname, character); }
 
-        void send(String line) { output.println(line); }
-    }
-
-    @Override
-    public void close() throws IOException {
-        running = false;
-        listener.close();
-        for (Socket socket : sockets) socket.close();
-    }
-
-    public static void main(String[] args) throws Exception {
-        int port = args.length == 0 ? LobbyConstants.DEFAULT_PORT : Integer.parseInt(args[0]);
-        InetAddress bindAddress = InetAddress.getByName(args.length > 1 ? args[1] : "127.0.0.1");
-        try (LobbyServer server = new LobbyServer(bindAddress, port, null)) {
-            System.out.println("대기실 서버: " + bindAddress.getHostAddress() + ":" + server.getPort() + " (Enter로 종료)");
-            new BufferedReader(new InputStreamReader(System.in)).readLine();
-        }
+        void send(String line) { sendLine.accept(line); }
     }
 }
