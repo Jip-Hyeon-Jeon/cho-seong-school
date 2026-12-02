@@ -17,6 +17,15 @@ public final class LineMessages {
         return FIELD_SEPARATOR.split(line, -1); // HINT|처럼 마지막 필드가 비어 있어도 보존한다.
     }
 
+    /** split의 반대. 이름|값|값... 한 줄로 만든다 */
+    public static String join(String type, Object... fields) {
+        StringBuilder line = new StringBuilder(type);
+        for (Object field : fields) {
+            line.append(Protocol.SEPARATOR).append(field);
+        }
+        return line.toString();
+    }
+
     public static void validate(String line) {
         Objects.requireNonNull(line);
         if (line.length() > NetworkConstants.MAX_LINE_LENGTH || line.indexOf('\n') >= 0 || line.indexOf('\r') >= 0) {

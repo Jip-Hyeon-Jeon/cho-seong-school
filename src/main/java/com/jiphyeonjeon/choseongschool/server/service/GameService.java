@@ -1,6 +1,5 @@
 package com.jiphyeonjeon.choseongschool.server.service;
 
-import com.jiphyeonjeon.choseongschool.common.GameConstants;
 import com.jiphyeonjeon.choseongschool.common.GameConstants.Protocol;
 import com.jiphyeonjeon.choseongschool.server.entity.Word;
 import com.jiphyeonjeon.choseongschool.common.model.GameMode;
@@ -18,7 +17,9 @@ import org.springframework.beans.factory.DisposableBean;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -53,10 +54,23 @@ public class GameService implements GameEvents, DisposableBean {
     private long epoch;                    // 라운드 시작/게임 종료/방 비움마다 증가
 
     private final ItemService itemService; // 아이템전 관리자
+    private final Map<ItemKind, ItemEffect> itemEffects = new EnumMap<>(ItemKind.class); // 아이템별 효과(전략)
 
     public GameService(WordService wordService, ItemService itemService) {
         this.wordService = wordService;
         this.itemService = itemService;
+        itemEffects.put(ItemKind.GOTGAM, new GotgamEffect(scores));
+        itemEffects.put(ItemKind.YAKGWA, new YakgwaEffect(itemService));
+        checkEveryItemHasEffect();
+    }
+
+    /** 아이템을 추가하고 효과 등록을 빠뜨리면 게임 중이 아니라 서버를 켤 때 바로 알 수 있게 한다 */
+    private void checkEveryItemHasEffect() {
+        for (ItemKind kind : ItemKind.values()) {
+            if (!itemEffects.containsKey(kind)) {
+                throw new IllegalStateException("효과가 등록되지 않은 아이템: " + kind);
+            }
+        }
     }
 
     @Override
@@ -230,18 +244,10 @@ public class GameService implements GameEvents, DisposableBean {
         }
     }
 
-    /** 먹은 아이템의 효과를 적용한다. synchronized(this) 안에서만 부른다 */
+    /** 먹은 아이템의 효과를 적용한다. 효과는 아이템마다 ItemEffect 클래스에 있다. synchronized(this) 안에서만 부른다 */
     private void useItem(Item item, ParticipantInfo player, List<String> out) {
         out.add(line(Protocol.ITEM_GET, player.nickname(), item.getKind().name()));
-
-        if (item.getKind() == ItemKind.GOTGAM) {
-            for (GameScores.Score score : scores.swapWithLeader(player.id())) {
-                out.add(line(Protocol.SCORE, score.nickname(), score.points()));
-            }
-        } else {
-            itemService.block(player.id());
-            out.add(line(Protocol.BLOCK, player.nickname(), GameConstants.Item.BLOCK_SECONDS));
-        }
+        itemEffects.get(item.getKind()).apply(player, out);
     }
 
     /** 시간이 다 됐을 때 (타이머 스레드에서 호출) */
@@ -382,11 +388,7 @@ public class GameService implements GameEvents, DisposableBean {
 
     /** 이름|값|값... 한 줄로 만든다 */
     private static String line(String type, Object... fields) {
-        StringBuilder line = new StringBuilder(type);
-        for (Object field : fields) {
-            line.append(Protocol.SEPARATOR).append(field);
-        }
-        return line.toString();
+        return LineMessages.join(type, fields);
     }
 
     /**
