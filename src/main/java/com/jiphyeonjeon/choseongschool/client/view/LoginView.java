@@ -147,7 +147,6 @@ public class LoginView extends JPanel {
     private void paintAdmission(Graphics2D g2) {
         drawBox(g2, 48, 243, 320, 463, 4, 2, Theme.PAPER, Theme.PAPER_BORDER);
         drawLeft(g2, "입학 원서", BATANG_BOLD, 40, Theme.TEXT, 74, 290, 215);
-        paintSeal(g2, 298, 268, 44, 20, 18, "입학");
         drawLeft(g2, "같은 Wi-Fi에서 서버를 연 사람의 주소를 적습니다", BATANG, 13, Theme.TEXT_SUB, 74, 674, 272);
     }
 
