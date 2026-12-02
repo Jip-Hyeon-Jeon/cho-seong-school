@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import com.jiphyeonjeon.choseongschool.common.model.Difficulty;
-import com.jiphyeonjeon.choseongschool.server.LobbyServer;
+import com.jiphyeonjeon.choseongschool.server.GameSocketServer;
 import com.jiphyeonjeon.choseongschool.server.service.WordService;
 
 /**
@@ -30,15 +30,15 @@ import com.jiphyeonjeon.choseongschool.server.service.WordService;
 class ServerLaunchTest {
 
 	@Autowired
-	private LobbyServer lobbyServer;
+	private GameSocketServer gameSocketServer;
 
 	@Autowired
 	private WordService wordService;
 
 	@Test
-	void springAppStartsDbAndLobbyServerTogether() throws Exception {
+	void springAppStartsDbAndGameSocketServerTogether() throws Exception {
 		assertEquals(0, wordService.readByLevel(Difficulty.LOW.getLabel(), 10).size()); // DB 조회가 동작한다
-		try (Socket socket = new Socket("127.0.0.1", lobbyServer.getPort())) {
+		try (Socket socket = new Socket("127.0.0.1", gameSocketServer.getPort())) {
 			new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8).println("JOIN|지수|0");
 			BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
 			assertEquals("WELCOME|1", in.readLine()); // 대기실 서버가 접속을 받는다

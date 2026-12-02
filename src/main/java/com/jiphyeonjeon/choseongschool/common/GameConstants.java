@@ -34,7 +34,7 @@ public final class GameConstants {
         /** 힌트 공개: HINT|뜻 */
         public static final String HINT = "HINT";
 
-        /** 답 제출(클라이언트→서버): ANSWER|단어, 판정 결과(서버→전원): ANSWER|닉네임|단어|O 또는 X (O는 Round.Result.FIRST만, WRONG·ALREADY_SOLVED는 X) */
+        /** 답 제출(클라이언트→서버): ANSWER|단어, 판정 결과(서버→전원): ANSWER|닉네임|단어|O 또는 X (O는 그 라운드의 첫 정답자뿐) */
         public static final String ANSWER = "ANSWER";
 
         /** 정답 표시 */

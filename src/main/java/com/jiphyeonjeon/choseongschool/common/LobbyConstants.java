@@ -5,8 +5,5 @@ public final class LobbyConstants {
     public static final int MAX_PLAYERS = 5;
     public static final int MAX_NICKNAME_LENGTH = 8;
     public static final int CHARACTER_COUNT = 5;
-    public static final int DEFAULT_PORT = 50024;
-    public static final int MAX_LINE_LENGTH = 4096;
-    public static final int CONNECT_TIMEOUT_MS = 3000;
     private LobbyConstants() { }
 }

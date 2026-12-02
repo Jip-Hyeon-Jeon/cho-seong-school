@@ -3,6 +3,7 @@ package com.jiphyeonjeon.choseongschool.client.controller;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.jiphyeonjeon.choseongschool.client.view.GameRoomView;
+import com.jiphyeonjeon.choseongschool.common.model.ItemKind;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.SwingUtilities;
@@ -13,6 +14,22 @@ class GameRoomControllerTest {
     /** 화면에 그리는 대신 어떤 메서드가 불렸는지만 기록하는 가짜 화면 */
     static class RecordingView extends GameRoomView {
         final List<String> calls = new ArrayList<>();
+        final List<String> itemCalls = new ArrayList<>();
+
+        @Override
+        public void showItem(ItemKind kind, String word, int startX, int startY, int endX, int endY) {
+            itemCalls.add("show:" + kind + ":" + word);
+        }
+
+        @Override
+        public void hideItem() {
+            itemCalls.add("hide");
+        }
+
+        @Override
+        public void showItemBubble(String nickname, ItemKind kind) {
+            itemCalls.add("pickup:" + nickname + ":" + kind);
+        }
 
         @Override
         public void showQuestion(String question) {
@@ -111,6 +128,24 @@ class GameRoomControllerTest {
                 "ROUND_END|사필귀정", "GAME_END|유나", "GAME_END|유나|10|지수", "GAME_END|유나|열");
         assertEquals(List.of(), view.calls);
         assertEquals(List.of(), ended);
+    }
+
+    @Test
+    void 잘못된_아이템_메시지가_기존_표시를_변경하지_않는다() throws Exception {
+        handleAll("ITEM|GOTGAM|일석이조|0|500|1000|500",
+                "ITEM|UNKNOWN|다른단어|0|500|1000|500",
+                "ITEM|GOTGAM|다른단어|0|500|1000",
+                "ITEM|GOTGAM|다른단어|0|500|1000|500|extra",
+                "ITEM|GOTGAM||0|500|1000|500",
+                "ITEM|GOTGAM|다른단어|0|500|-1|500",
+                "ITEM|GOTGAM|다른단어|0|500|1001|500",
+                "ITEM|GOTGAM|다른단어|0|500|천|500",
+                "ITEM_GET|유나", "ITEM_GET|유나|UNKNOWN",
+                "ITEM_GET|유나|GOTGAM|extra", "ITEM_GET||GOTGAM");
+        assertEquals(List.of("show:GOTGAM:일석이조"), view.itemCalls);
+
+        handleAll("ITEM_GET|유나|GOTGAM");
+        assertEquals(List.of("show:GOTGAM:일석이조", "hide", "pickup:유나:GOTGAM"), view.itemCalls);
     }
 
     @Test
