@@ -185,7 +185,8 @@ public class GameService implements GameEvents, DisposableBean {
         boolean correct = round.isActive() && questions.matches(trimmed);
         out.add(line(Protocol.ANSWER, player.nickname(), trimmed, correct ? Protocol.CORRECT : Protocol.WRONG));
         if (correct) {
-            out.add(line(Protocol.SCORE, player.nickname(), scores.awardCorrectAnswer(player.id())));
+            int points = scores.awardCorrectAnswer(player.id(), currentTimer.getRemainingSeconds(), settings.seconds());
+            out.add(line(Protocol.SCORE, player.nickname(), points));
             endRound(out);
         }
     }

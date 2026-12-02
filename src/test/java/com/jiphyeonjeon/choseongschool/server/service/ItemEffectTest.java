@@ -24,8 +24,8 @@ class ItemEffectTest {
     void gotgamSwapsPointsWithLeader() {
         GameScores scores = new GameScores();
         scores.reset(List.of(alice, bob));
-        scores.awardCorrectAnswer(alice.id());
-        scores.awardCorrectAnswer(alice.id()); // 영희 200점, 철수 0점
+        scores.awardCorrectAnswer(alice.id(), 30, 30);
+        scores.awardCorrectAnswer(alice.id(), 30, 30); // 영희 200점, 철수 0점
 
         new GotgamEffect(scores).apply(bob, out);
 

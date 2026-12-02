@@ -1,6 +1,7 @@
 package com.jiphyeonjeon.choseongschool.client;
 
 import com.jiphyeonjeon.choseongschool.common.GameConstants.Protocol;
+import com.jiphyeonjeon.choseongschool.common.RoomConstants.Message;
 import com.jiphyeonjeon.choseongschool.client.controller.NetworkLobbyController;
 import com.jiphyeonjeon.choseongschool.client.model.LobbyState;
 import com.jiphyeonjeon.choseongschool.client.network.TcpConnection;
@@ -66,7 +67,7 @@ public final class LobbyClient implements AutoCloseable {
         }
 
         try {
-            current.send("JOIN" + Protocol.SEPARATOR + player.nickname() + Protocol.SEPARATOR + player.character());
+            current.send(Message.JOIN + Protocol.SEPARATOR + player.nickname() + Protocol.SEPARATOR + player.character());
         } catch (RuntimeException e) {
             initialConnectionFailed("JOIN 요청 전송", host, port, e);
         }
