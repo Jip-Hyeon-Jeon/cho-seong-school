@@ -1,6 +1,6 @@
 package com.jiphyeonjeon.choseongschool.client.model;
 
-import com.jiphyeonjeon.choseongschool.common.LobbyConstants;
+import com.jiphyeonjeon.choseongschool.common.RoomConstants;
 import com.jiphyeonjeon.choseongschool.common.model.LobbySettings;
 import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import com.jiphyeonjeon.choseongschool.common.model.RoomState;
@@ -63,7 +63,7 @@ public final class LobbyState {
 
     /** PLAYERS: 본인과 반장이 목록에 있고 번호가 겹치지 않을 때만 반영 */
     public boolean updateRoster(String newHostId, List<ParticipantInfo> members) {
-        if (localId == null || members.isEmpty() || members.size() > LobbyConstants.MAX_PLAYERS
+        if (localId == null || members.isEmpty() || members.size() > RoomConstants.MAX_PLAYERS
                 || members.stream().noneMatch(p -> p.id().equals(localId))
                 || members.stream().noneMatch(p -> p.id().equals(newHostId))
                 || members.stream().map(ParticipantInfo::id).distinct().count() != members.size()) {

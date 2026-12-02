@@ -3,7 +3,9 @@ package com.jiphyeonjeon.choseongschool.client.controller;
 import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
 import com.jiphyeonjeon.choseongschool.common.GameConstants.Protocol;
 import com.jiphyeonjeon.choseongschool.client.GameScreenListener;
-import com.jiphyeonjeon.choseongschool.common.LobbyConstants;
+import com.jiphyeonjeon.choseongschool.common.RoomConstants;
+import com.jiphyeonjeon.choseongschool.common.RoomConstants.ErrorCode;
+import com.jiphyeonjeon.choseongschool.common.RoomConstants.Message;
 import com.jiphyeonjeon.choseongschool.common.model.Difficulty;
 import com.jiphyeonjeon.choseongschool.common.model.GameMode;
 import com.jiphyeonjeon.choseongschool.client.model.GameSession;
@@ -57,13 +59,13 @@ public final class NetworkLobbyController {
 
     /** 반장이 학칙 버튼을 누름: 바꿀 수 있을 때만 서버로 보내고 확정을 기다린다 */
     private void requestSettings(LobbySettings proposed) {
-        if (state.requestSettings()) sender.accept("SET_SETTINGS" + Protocol.SEPARATOR + proposed.fields());
+        if (state.requestSettings()) sender.accept(Message.SET_SETTINGS + Protocol.SEPARATOR + proposed.fields());
         view.render(state);
     }
 
     /** 반장이 시작 버튼을 누름 */
     private void requestStart() {
-        if (state.requestStart()) sender.accept("START");
+        if (state.requestStart()) sender.accept(Message.START);
         view.render(state);
     }
 
@@ -79,40 +81,40 @@ public final class NetworkLobbyController {
         String[] fields = LineMessages.split(line);
         try {
             switch (fields[0]) {
-                case "WELCOME" -> {
+                case Message.WELCOME -> {
                     if (fields.length != 2) return;
                     requireId(fields[1]);
                     state.welcome(fields[1]);
                 }
-                case "PLAYERS" -> {
+                case Message.PLAYERS -> {
                     List<ParticipantInfo> members = parsePlayers(fields);
                     if (members == null || !state.updateRoster(fields[1], members)) return;
                     view.render(state);
                     if (isPlaying()) gameScreen.onPlayers(state.participants());
                 }
-                case "SETTINGS" -> {
+                case Message.SETTINGS -> {
                     if (state.localId() == null || fields.length != 5) return;
                     state.confirmSettings(new LobbySettings(Difficulty.valueOf(fields[1]),
                             Integer.parseInt(fields[2]), Integer.parseInt(fields[3]), GameMode.valueOf(fields[4])));
                     view.render(state);
                 }
-                case "COUNTDOWN" -> {
+                case Message.COUNTDOWN -> {
                     if (fields.length == 2 && state.countdown(Integer.parseInt(fields[1]))) view.render(state);
                 }
-                case "START_CANCELLED" -> {
-                    if (fields.length == 2 && fields[1].equals("PLAYER_LEFT")
+                case Message.START_CANCELLED -> {
+                    if (fields.length == 2 && fields[1].equals(Message.PLAYER_LEFT)
                             && state.cancelStart("학동이 나가 시작을 취소했습니다. 다시 시작할 수 있습니다.")) {
                         view.render(state);
                     }
                 }
-                case "GAME_START" -> {
+                case Message.GAME_START -> {
                     if (fields.length != 1) return;
                     GameSession session = state.startGame();
                     if (session == null) return;
                     view.render(state);
                     gameScreen.onStart(session);
                 }
-                case "ERROR" -> {
+                case Message.ERROR -> {
                     if (fields.length != 2) return;
                     if (state.localId() != null) {
                         String message = commandErrorMessage(fields[1]);
@@ -147,7 +149,7 @@ public final class NetworkLobbyController {
         if (fields.length < 3) return null;
         requireId(fields[1]);
         int count = Integer.parseInt(fields[2]);
-        if (count < 1 || count > LobbyConstants.MAX_PLAYERS || fields.length != 3 + count * 3) return null;
+        if (count < 1 || count > RoomConstants.MAX_PLAYERS || fields.length != 3 + count * 3) return null;
         List<ParticipantInfo> members = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         Set<String> names = new HashSet<>();
@@ -164,23 +166,23 @@ public final class NetworkLobbyController {
 
     private static String commandErrorMessage(String code) {
         return switch (code) {
-            case "NOT_HOST" -> "학칙 변경과 과거 시작은 반장만 할 수 있습니다.";
-            case "NOT_WAITING" -> "이미 시작 중이거나 과거가 진행 중입니다.";
-            case "BAD_SETTINGS" -> "허용되지 않은 학칙입니다. 기존 학칙을 유지합니다.";
-            case "BAD_ANSWER" -> "답안에 구분자나 제어 문자를 사용할 수 없습니다.";
-            case "GAME_NOT_CONNECTED" -> "게임 서버가 아직 연결되지 않았습니다.";
-            case "NOT_PLAYING" -> "게임이 시작된 뒤 답을 제출해 주세요.";
+            case ErrorCode.NOT_HOST -> "학칙 변경과 과거 시작은 반장만 할 수 있습니다.";
+            case ErrorCode.NOT_WAITING -> "이미 시작 중이거나 과거가 진행 중입니다.";
+            case ErrorCode.BAD_SETTINGS -> "허용되지 않은 학칙입니다. 기존 학칙을 유지합니다.";
+            case ErrorCode.BAD_ANSWER -> "답안에 구분자나 제어 문자를 사용할 수 없습니다.";
+            case ErrorCode.GAME_NOT_CONNECTED -> "게임 서버가 아직 연결되지 않았습니다.";
+            case ErrorCode.NOT_PLAYING -> "게임이 시작된 뒤 답을 제출해 주세요.";
             default -> "요청을 처리하지 못했습니다. 기존 학칙을 유지합니다.";
         };
     }
 
     private static String joinErrorMessage(String code) {
         return switch (code) {
-            case "DUPLICATE_NICKNAME" -> "이미 사용 중인 이름입니다.";
-            case "ROOM_FULL" -> "학동이 5명이라 입장할 수 없습니다.";
-            case "ROOM_BUSY" -> "이미 과거를 시작한 서당에는 입장할 수 없습니다.";
-            case "BAD_NICKNAME" -> "이름은 1~8자로 입력하고 | 및 제어 문자를 제외해 주세요.";
-            case "BAD_CHARACTER" -> "캐릭터 번호를 확인해 주세요.";
+            case ErrorCode.DUPLICATE_NICKNAME -> "이미 사용 중인 이름입니다.";
+            case ErrorCode.ROOM_FULL -> "학동이 5명이라 입장할 수 없습니다.";
+            case ErrorCode.ROOM_BUSY -> "이미 과거를 시작한 서당에는 입장할 수 없습니다.";
+            case ErrorCode.BAD_NICKNAME -> "이름은 1~8자로 입력하고 | 및 제어 문자를 제외해 주세요.";
+            case ErrorCode.BAD_CHARACTER -> "캐릭터 번호를 확인해 주세요.";
             default -> "서버가 입장 요청을 처리하지 못했습니다.";
         };
     }
