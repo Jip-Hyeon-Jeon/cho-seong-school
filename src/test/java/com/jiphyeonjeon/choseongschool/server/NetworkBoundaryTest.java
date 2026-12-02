@@ -10,8 +10,9 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
-import com.jiphyeonjeon.choseongschool.common.LobbyConstants;
 import com.jiphyeonjeon.choseongschool.common.network.LineMessages;
+import com.jiphyeonjeon.choseongschool.common.network.NetworkConstants;
+import com.jiphyeonjeon.choseongschool.common.LobbyConstants;
 import com.jiphyeonjeon.choseongschool.client.network.TcpConnection;
 import com.jiphyeonjeon.choseongschool.common.model.ParticipantInfo;
 import com.jiphyeonjeon.choseongschool.common.model.LobbySettings;
@@ -27,7 +28,7 @@ class NetworkBoundaryTest {
             public void onAnswer(ParticipantInfo player, String answer, Consumer<String> send) { answers.add(player); }
             public void onRoomEmpty() { empty.countDown(); }
         };
-        try (LobbyServer server = new LobbyServer(InetAddress.getLoopbackAddress(), 0, game)) {
+        try (GameSocketServer server = new GameSocketServer(InetAddress.getLoopbackAddress(), 0, game)) {
             Consumer<String> previousGame;
             try (TcpConnection first = new TcpConnection("127.0.0.1", server.getPort())) {
                 BlockingQueue<String> inbox = new LinkedBlockingQueue<>();
@@ -78,7 +79,7 @@ class NetworkBoundaryTest {
     @Test
     void concurrentJoinsNeverExceedFivePlayers() throws Exception {
         List<TcpConnection> clients = new CopyOnWriteArrayList<>();
-        try (LobbyServer server = new LobbyServer(0); var pool = Executors.newFixedThreadPool(10)) {
+        try (GameSocketServer server = new GameSocketServer(0); var pool = Executors.newFixedThreadPool(10)) {
             CountDownLatch ready = new CountDownLatch(10);
             CountDownLatch go = new CountDownLatch(1);
             List<Future<String>> results = new ArrayList<>();
@@ -113,9 +114,9 @@ class NetworkBoundaryTest {
 
     @Test
     void oversizedRawInputClosesOnlyThatConnection() throws Exception {
-        try (LobbyServer server = new LobbyServer(0); Socket malformed = new Socket("127.0.0.1", server.getPort())) {
+        try (GameSocketServer server = new GameSocketServer(0); Socket malformed = new Socket("127.0.0.1", server.getPort())) {
             malformed.setSoTimeout(3000);
-            malformed.getOutputStream().write(("x".repeat(LobbyConstants.MAX_LINE_LENGTH + 1) + "\n").getBytes(StandardCharsets.UTF_8));
+            malformed.getOutputStream().write(("x".repeat(NetworkConstants.MAX_LINE_LENGTH + 1) + "\n").getBytes(StandardCharsets.UTF_8));
             malformed.getOutputStream().flush();
             assertEquals(-1, malformed.getInputStream().read());
             try (TcpConnection good = new TcpConnection("127.0.0.1", server.getPort())) {
@@ -128,7 +129,21 @@ class NetworkBoundaryTest {
     }
 
     @Test
+    void joinRequiresAnAsciiCharacterNumberInRange() {
+        GameRoom room = new GameRoom(null, () -> true);
+        for (String invalid : List.of("", "00", "+0", "０", Integer.toString(LobbyConstants.CHARACTER_COUNT))) {
+            List<String> replies = new ArrayList<>();
+            assertFalse(room.join(new GameRoom.Session(replies::add), "JOIN|jisu|" + invalid));
+            assertEquals(List.of("ERROR|BAD_CHARACTER"), replies);
+        }
+        List<String> replies = new ArrayList<>();
+        assertTrue(room.join(new GameRoom.Session(replies::add), "JOIN|jisu|" + (LobbyConstants.CHARACTER_COUNT - 1)));
+        assertEquals("WELCOME|1", replies.get(0));
+    }
+
+    @Test
     void lineBoundariesAndInjectionAreValidated() throws Exception {
+        assertArrayEquals(new String[]{"HINT", ""}, LineMessages.split("HINT|"));
         assertEquals("JOIN|jisu|0", LineMessages.read(new BufferedReader(new StringReader("JOIN|jisu|0\r\n"))));
         assertThrows(IllegalArgumentException.class, () -> LineMessages.validate("ANSWER|a\nSTART"));
         assertThrows(IllegalArgumentException.class, () -> LineMessages.validate("x".repeat(4097)));

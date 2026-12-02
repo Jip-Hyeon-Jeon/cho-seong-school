@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 class NetworkCheckTest {
     @org.junit.jupiter.api.Test
     void verifiesBehavior() throws Exception {
-        try (LobbyServer server = new LobbyServer(0);
+        try (GameSocketServer server = new GameSocketServer(0);
              TcpConnection jisu = new TcpConnection("127.0.0.1", server.getPort());
              TcpConnection yuna = new TcpConnection("127.0.0.1", server.getPort())) {
             BlockingQueue<String> jisuInbox = new LinkedBlockingQueue<>();

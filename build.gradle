@@ -43,7 +43,7 @@ tasks.named('test') {
 
 tasks.register('runLobbyServer', JavaExec) {
 	classpath = sourceSets.main.runtimeClasspath
-	mainClass = 'com.jiphyeonjeon.choseongschool.server.LobbyServer'
+	mainClass = 'com.jiphyeonjeon.choseongschool.server.GameSocketServer'
 	standardInput = System.in
 }
 
