@@ -118,52 +118,42 @@ public class GameService implements GameEvents, DisposableBean {
     }
 
     /**
-     * 다음 문제를 골라 출제 줄을 out에 담고 타이머를 만든다(시작은 줄을 보낸 뒤). 문제가 없으면 게임을 끝낸다.
-     * synchronized(this) 안에서만 부른다.
+     * 다음 문제의 출제 줄을 out에 담고 타이머를 만든다(시작은 줄을 보낸 뒤). 문제가 없으면 게임을 끝낸다.
+     * 출제할 수 없는 단어는 RoundQuestions가 미리 뺐다. synchronized(this) 안에서만 부른다.
      */
     private RoundTimer prepareNextRound(List<String> out) {
-        while (questions.hasNext()) {
-            Word word = questions.next();
-            // 라운드 번호를 먼저, 문제(초성이 포함된 예문)를 다음에 보낸다
-            String roundLine = line(Protocol.ROUND, questions.number(), questions.total());
-            String questionLine = line(Protocol.QUESTION, word.getExample());
-            try {
-                LineMessages.validate(roundLine);
-                LineMessages.validate(questionLine);
-            } catch (RuntimeException e) {
-                // 예문이 프로토콜 검증에 걸리는 등 출제에 실패하면 그 단어만 건너뛴다
-                System.err.println("출제 실패로 건너뜀: " + e.getMessage());
-                continue;
-            }
-            out.add(roundLine);
-            out.add(questionLine);
-
-            questions.setCurrent(word);
-            roundActive = true;
-            final long roundEpoch = ++epoch;
-            final int totalSeconds = settings.seconds();
-
-            currentTimer = new RoundTimer(totalSeconds, new TimerListener() {
-                @Override
-                public void onTick(int remainingSeconds) {
-                    sendIfCurrent(roundEpoch, line(Protocol.TIME, remainingSeconds, totalSeconds));
-                }
-
-                @Override
-                public void onHintTime() {
-                    sendIfCurrent(roundEpoch, line(Protocol.HINT, word.getMeaning()));
-                }
-
-                @Override
-                public void onTimeOut() {
-                    timeOut(roundEpoch);
-                }
-            });
-            planItem(roundEpoch);
-            return currentTimer;
+        if (!questions.hasNext()) {
+            finishGame(out);
+            return null;
         }
-        finishGame(out);
-        return null;
+        Word word = questions.next();
+        // 라운드 번호를 먼저, 문제(초성이 포함된 예문)를 다음에 보낸다
+        out.add(line(Protocol.ROUND, questions.number(), questions.total()));
+        out.add(line(Protocol.QUESTION, word.getExample()));
+
+        questions.setCurrent(word);
+        roundActive = true;
+        final long roundEpoch = ++epoch;
+        final int totalSeconds = settings.seconds();
+
+        currentTimer = new RoundTimer(totalSeconds, new TimerListener() {
+            @Override
+            public void onTick(int remainingSeconds) {
+                sendIfCurrent(roundEpoch, line(Protocol.TIME, remainingSeconds, totalSeconds));
+            }
+
+            @Override
+            public void onHintTime() {
+                sendIfCurrent(roundEpoch, line(Protocol.HINT, word.getMeaning()));
+            }
+
+            @Override
+            public void onTimeOut() {
+                timeOut(roundEpoch);
+            }
+        });
+        planItem(roundEpoch);
+        return currentTimer;
     }
 
     /** 출제 줄을 보낸 뒤에 타이머를 시작한다. 그 사이에 라운드가 끝났다면 시작하지 않는다 */
