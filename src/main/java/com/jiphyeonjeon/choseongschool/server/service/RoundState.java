@@ -37,6 +37,11 @@ final class RoundState {
         this.timer = timer;
     }
 
+    /** 지금 라운드 타이머의 남은 시간(초). 정답 점수 계산에 쓴다. 타이머가 없으면 0 */
+    int remainingSeconds() {
+        return timer == null ? 0 : timer.getRemainingSeconds();
+    }
+
     /** 그 라운드가 아직 진행 중이고 timer가 지금 라운드의 타이머일 때만 시작한다 */
     void startTimer(RoundTimer timer, long roundEpoch) {
         if (isCurrent(roundEpoch) && this.timer == timer) {
