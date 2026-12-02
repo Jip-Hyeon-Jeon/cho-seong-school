@@ -8,11 +8,17 @@ public class RoundTimer implements Runnable {
 
     private Thread timerThread;
     private volatile boolean isRunning = false;
+    private volatile int remaining; // 남은 시간(초). 점수 계산에서 읽는다
 
     public RoundTimer(int totalSeconds, TimerListener listener) {
         this.totalSeconds = totalSeconds;
         this.hintTriggerSeconds = totalSeconds / 2;
         this.listener = listener;
+        this.remaining = totalSeconds;
+    }
+
+    public int getRemainingSeconds() {
+        return remaining;
     }
 
     public void start() {
@@ -31,8 +37,6 @@ public class RoundTimer implements Runnable {
 
     @Override
     public void run() {
-        int remaining = totalSeconds;
-
         try {
             while (isRunning && remaining > 0) {
                 listener.onTick(remaining);
