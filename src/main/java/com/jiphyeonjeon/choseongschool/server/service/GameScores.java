@@ -10,7 +10,8 @@ import java.util.Random;
 
 /** 한 판의 참가자 점수와 순위. 호출자는 GameService의 잠금을 보유한다. */
 final class GameScores {
-    private static final int CORRECT_ANSWER_POINTS = 100;
+    private static final int MAX_POINTS = 100; // 시간이 꽉 차 있을 때 맞히면 받는 점수
+    private static final int MIN_POINTS = 10;  // 마지막 순간에 맞혀도 받는 최소 점수
 
     record Score(String nickname, int points) { }
 
@@ -53,10 +54,15 @@ final class GameScores {
         players.clear();
     }
 
-    int awardCorrectAnswer(String playerId) {
+    /** 남은 시간에 비례해 점수를 준다. 빨리 맞힐수록 MAX_POINTS에 가깝다 */
+    int awardCorrectAnswer(String playerId, int remainingSeconds, int totalSeconds) {
         PlayerState player = players.get(playerId);
-        player.points += CORRECT_ANSWER_POINTS;
+        player.points += pointsFor(remainingSeconds, totalSeconds);
         return player.points;
+    }
+
+    static int pointsFor(int remainingSeconds, int totalSeconds) {
+        return MIN_POINTS + (MAX_POINTS - MIN_POINTS) * remainingSeconds / totalSeconds;
     }
 
     /** 공동 1위가 있으면 그중 한 명을 무작위로 고른다. */
