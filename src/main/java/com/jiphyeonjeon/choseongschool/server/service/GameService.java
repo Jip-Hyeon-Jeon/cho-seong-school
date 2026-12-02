@@ -382,11 +382,7 @@ public class GameService implements GameEvents, DisposableBean {
 
     /** 이름|값|값... 한 줄로 만든다 */
     private static String line(String type, Object... fields) {
-        StringBuilder line = new StringBuilder(type);
-        for (Object field : fields) {
-            line.append(Protocol.SEPARATOR).append(field);
-        }
-        return line.toString();
+        return LineMessages.join(type, fields);
     }
 
     /**
