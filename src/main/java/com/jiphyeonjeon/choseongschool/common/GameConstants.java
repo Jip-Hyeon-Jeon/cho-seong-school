@@ -74,9 +74,6 @@ public final class GameConstants {
     /** [공용, 서버] 묘수전 아이템 */
     public static final class Item {
 
-        /** [서버] 라운드마다 아이템이 나올 확률 */
-        public static final double CHANCE_PER_ROUND = 1;
-
         /** [서버] 곶감 아이템이 등장할 확률 (나머지는 약과) */
         public static final double GOTGAM_RATIO = 0.3;
 

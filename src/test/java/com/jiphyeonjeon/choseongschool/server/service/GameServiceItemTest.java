@@ -90,7 +90,7 @@ class GameServiceItemTest {
         when(wordService.readItemWords()).thenReturn(List.of("일석이조"));
         game = new GameService(wordService, new ItemService());
 
-        // 한 라운드짜리 게임이라 마지막 라운드에서 아이템이 꼭 나온다
+        // 묘수전은 매 라운드 아이템이 나온다
         LobbySettings settings = mock(LobbySettings.class);
         when(settings.difficulty()).thenReturn(Difficulty.LOW);
         when(settings.rounds()).thenReturn(1);
