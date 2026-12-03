@@ -238,12 +238,11 @@ public class GameService implements GameEvents, DisposableBean {
 
     // ===================== 묘수전 아이템 (규칙은 ItemService, 효과는 ItemEffects) =====================
 
-    /** 이번 라운드에 아이템을 낼지 정하고, 낸다면 잠시 뒤에 띄운다. synchronized(this) 안에서만 부른다 */
+    /** 묘수전이면 매 라운드 잠시 뒤에 아이템을 띄운다. synchronized(this) 안에서만 부른다 */
     private void planItem(long roundEpoch) {
         if (settings.mode() != GameMode.ITEM) return;
-        boolean lastRound = !questions.hasNext();
-        if (!itemService.shouldShow(lastRound)) return;
-        GameTasks.runLater("game-item", itemService.delayMillis(lastRound), () -> showItem(roundEpoch));
+        if (!itemService.shouldShow()) return;
+        GameTasks.runLater("game-item", itemService.delayMillis(), () -> showItem(roundEpoch));
     }
 
     /** 아이템을 띄운다. 그 사이 라운드가 끝났으면 띄우지 않는다 */

@@ -18,7 +18,6 @@ public class ItemService {
     private final Random random = new Random();
 
     private List<String> words = List.of(); // 아이템에 넣을 네 글자 단어 목록
-    private boolean shownThisGame;          // 이번 게임에 아이템이 한 번이라도 나왔는지 확인하는 flag 변수 (전체 게임 중 아이템이 최소 1번은 나오게 보장)
     private Item current;               	// 지금 등장한 있는 아이템. 없으면 null
 
     private String blockOwnerId;            // 약과를 먹은 사용자의 ID
@@ -27,7 +26,6 @@ public class ItemService {
     // 새 게임을 시작할 때 호출
     public void startGame(List<String> itemWords) {
         words = itemWords;		// 단어 목록 받음
-        shownThisGame = false;	// 최소 한번이라도 아이템이 나왔는지 flag 변수
         clear();				// 등장한 아이템과 아이템의 효과를 지움
     }
 
@@ -42,32 +40,13 @@ public class ItemService {
         current = null;
     }
     
-    // 전체 게임 중 한번이라도 아이템이 나온 적 있는지 확인하는 함수
-    // 마지막 라운드이고 한번도 단어가 나온 적 없는 경우 무조건 아이템 등장
-    public boolean hasMustShown(boolean lastRound) { // 반드시 아이템을 등장시켜야 하니?
-    	return lastRound && !shownThisGame; 
-    }
-
-    // 아이템 등장 확률 처리
-    // 흠 아이템 무조건 한번은 나오게 할거면 다 지워도 됨
-    public boolean shouldShow(boolean lastRound) {
-    	// 예외 처리
-        if (words.isEmpty()) { // 아이템 단어 목록이 빈 경우
-            return false;
-        }
-        if (hasMustShown(lastRound)) {	// 무조건 아이템이 나와야 하는 경우 (전체 게임 중 한번도 아이템이 안나온 경우 대비)
-            return true;					
-        }
-        // 라운드 당 아이템이 등장할 확률에 따라 아이템이 나올 수도 안나올 수도
-        return random.nextDouble() < GameConstants.Item.CHANCE_PER_ROUND;	
+    // 아이템을 띄울 수 있는지 (아이템 단어가 하나도 없으면 띄우지 않는다)
+    public boolean shouldShow() {
+        return !words.isEmpty();
     }
 
     // 문제가 나온 뒤 몇 ms뒤에 아이템이 등장할지 (MIN_DELAY_MS ~ MAX_DELAY_MS 사이)
-    public int delayMillis(boolean lastRound) {
-        if (hasMustShown(lastRound)) {				// 무조건 아이템이 나와야 하는 경우 (전체 게임 중 한번도 아이템이 안나온 경우 대비)
-            return GameConstants.Item.MIN_DELAY_MS; // 꼭 내야 하는 아이템은 바로 등장 시킴
-        }
-        
+    public int delayMillis() {
         int range = GameConstants.Item.MAX_DELAY_MS - GameConstants.Item.MIN_DELAY_MS; 	// 최소 대기 시간과 최대 대기 시간 차이
         return GameConstants.Item.MIN_DELAY_MS + random.nextInt(range + 1);	//그 중 랜덤한 시간내에 등장시킴
     }
@@ -97,7 +76,6 @@ public class ItemService {
         }
         
         current = item;
-        shownThisGame = true;
 
         int[] path = randomPath();
         String s = Protocol.SEPARATOR;
