@@ -58,3 +58,30 @@ tasks.register('runClient', JavaExec) {
 	classpath = sourceSets.main.runtimeClasspath
 	mainClass = 'com.jiphyeonjeon.choseongschool.client.ClientMain'
 }
+
+// 서버 실행 파일: java -jar build/libs/choseongschool-server.jar
+tasks.named('bootJar') {
+	archiveFileName = 'choseongschool-server.jar'
+}
+
+// 클라이언트 실행 파일: java -jar build/libs/choseongschool-client.jar
+// 클라이언트·공통 클래스와 화면 리소스, 로그용 slf4j만 담는다 (Spring, DB 드라이버, 서버 코드는 빼서 가볍게)
+tasks.register('clientJar', Jar) {
+	group = 'build'
+	description = '클라이언트 실행 jar를 만든다'
+	archiveFileName = 'choseongschool-client.jar'
+	manifest {
+		attributes 'Main-Class': 'com.jiphyeonjeon.choseongschool.client.ClientMain'
+	}
+	from(sourceSets.main.output) {
+		exclude 'com/jiphyeonjeon/choseongschool/server/**'
+		exclude 'com/jiphyeonjeon/choseongschool/ChoSeongSchoolApplication*'
+		exclude 'application.properties', 'static/**', 'templates/**'
+	}
+	from({
+		configurations.runtimeClasspath.filter { it.name.startsWith('slf4j-api') }.collect { zipTree(it) }
+	}) {
+		exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class', 'META-INF/versions/**'
+	}
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
