@@ -64,7 +64,42 @@ JAVA프로그래밍및실습II 팀 프로젝트(집현전)입니다.
 
 로그인 → 대기실(학칙 설정, 3-2-1 카운트다운) → 게임(문제, 힌트, 정답 입력, 아이템) → 결과 → 대기실 또는 로그인
 
-## 실행 방법
+## 실행 가이드
+
+서버 PC 한 대가 서버를 열고, 플레이어는 각자 클라이언트로 서버 IP에 접속합니다. 서버와 클라이언트 모두 **Java 21**이 필요합니다.
+
+### 서버 (방을 여는 PC 한 대)
+
+1. **DB 만들기**: MariaDB를 설치하고, HeidiSQL 등으로 [db/word.sql](db/word.sql)을 실행합니다. `jiphyeonjeon` 데이터베이스와 문제 단어(`word` 테이블)가 만들어집니다.
+2. **DB 계정 넣기**: 서버를 실행할 폴더(프로젝트 루트 또는 jar가 있는 폴더)에 `application-secret.properties` 파일을 만듭니다. 이 파일은 git에 올리지 않습니다.
+   ```properties
+   DB_USERNAME=root
+   DB_PASSWORD=비밀번호
+   ```
+3. **서버 실행**: 아래 중 하나로 실행합니다. 콘솔에 `대기실 서버: 0.0.0.0:50024`가 보이면 열린 것입니다.
+   - IDE: `ChoSeongSchoolApplication` 실행
+   - jar: `java -jar choseongschool-server.jar`
+   - Gradle: `.\gradlew.bat runServer`
+4. **IP 알려 주기**: `ipconfig`로 이 PC의 IPv4 주소(예: `192.168.0.10`)를 확인해 플레이어에게 알려 줍니다. 다른 PC에서 접속이 안 되면 Windows 방화벽에서 Java 또는 TCP 50024 포트를 허용합니다.
+
+### 클라이언트 (플레이어)
+
+1. **실행**: 아래 중 하나로 게임 창을 엽니다.
+   - jar: `choseongschool-client.jar`를 받아 `java -jar choseongschool-client.jar` (더블클릭도 가능)
+   - IDE: 프로젝트를 내려받아 `client.ClientMain` 실행
+   - Gradle: `.\gradlew.bat runClient`
+2. **접속**: 로그인 화면에 서버 IP(서버와 같은 PC면 `127.0.0.1`), 이름(1~8자)을 넣고 캐릭터를 골라 입장합니다.
+3. 대기실에서 반장(먼저 들어온 사람)이 학칙을 정하고 시작합니다. 최대 5명까지 함께할 수 있습니다.
+
+### jar 만들기
+
+```powershell
+.\gradlew.bat clientJar bootJar
+```
+
+`build/libs/`에 `choseongschool-client.jar`(클라이언트)와 `choseongschool-server.jar`(서버)가 만들어집니다.
+
+## 개발용 실행 방법
 
 Java 21이 필요하고, 프로젝트 루트에서 실행합니다.
 
